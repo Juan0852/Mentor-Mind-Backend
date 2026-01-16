@@ -1,0 +1,24 @@
+package com.mentormind.backend.repositories;
+
+import com.mentormind.backend.entities.State;
+import com.mentormind.backend.entities.UserEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface UserRepository extends JpaRepository<UserEntity, Long> {
+    // Buscar un usuario por username
+    Optional<UserEntity> findByUsername(String username);
+
+    // Devuelve solo usuarios con el estado indicado
+    List<UserEntity> findByState(State state);
+
+    /// Busca usuario por email IGNORANDO mayúsculas/minúsculas
+    /// Se usa en login y en JwtAuthenticationFilter
+    /// Permite encontrar el usuario aunque el JWT tenga el email en diferente capitalización
+    @Query("SELECT u FROM UserEntity u WHERE LOWER(u.email) = LOWER(:email)")
+    Optional<UserEntity> findByEmail(@Param("email") String email);
+}
