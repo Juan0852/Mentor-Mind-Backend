@@ -1,4 +1,4 @@
-package com.mentormind.backend.entities;
+package com.mentormind.backend.entities.enums;
 
 public enum Rol {
     STUDENT,

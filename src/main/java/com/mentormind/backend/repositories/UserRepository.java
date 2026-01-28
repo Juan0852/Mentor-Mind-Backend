@@ -1,14 +1,16 @@
 package com.mentormind.backend.repositories;
 
-import com.mentormind.backend.entities.State;
+import com.mentormind.backend.entities.enums.State;
 import com.mentormind.backend.entities.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
 
+@Service
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
     // Buscar un usuario por username
     Optional<UserEntity> findByUsername(String username);

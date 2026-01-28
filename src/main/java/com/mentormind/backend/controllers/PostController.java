@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-
+/*
 @RestController
 @RequestMapping("/api/posts")
 public class PostController {
@@ -21,6 +21,7 @@ public class PostController {
      * GET /api/posts
      * Obtiene todos los posts
      */
+    /*
     @GetMapping
     public ResponseEntity<List<PostDTO>> obtenerTodosLosPosts() {
         List<PostDTO> posts = postService.mostrarPostsActivos();
@@ -37,7 +38,7 @@ public class PostController {
     /**
      * GET /api/posts/{id}
      * Obtiene un post específico por su ID
-     */
+
     @GetMapping("/{id}")
     public ResponseEntity<PostDTO> obtenerPostPorId(@PathVariable Long id) {
         PostDTO post = postService.obtenerPostPorId(id);
@@ -49,7 +50,7 @@ public class PostController {
     /**
      * GET /api/posts/author/{userId}
      * Obtiene todos los posts de un usuario específico
-     */
+
     @GetMapping("/author/{userId}")
     public ResponseEntity<List<PostDTO>> obtenerPostsPorUsuario(@PathVariable Long userId) {
         List<PostDTO> posts = postService.obtenerPostsPorUsuario(userId);
@@ -66,7 +67,7 @@ public class PostController {
     /**
      * POST /api/posts
      * Crea un nuevo post
-     */
+
     @PostMapping
     public ResponseEntity<PostDTO> crearPost(@RequestBody PostDTO postDTO) {
         PostDTO nuevoPost = postService.crearPost(postDTO);
@@ -78,7 +79,7 @@ public class PostController {
     /**
      * PUT /api/posts/{id}
      * Actualiza un post existente
-     */
+
     @PutMapping("/{id}")
     public ResponseEntity<PostDTO> actualizarPost(
             @PathVariable Long id,
@@ -93,10 +94,12 @@ public class PostController {
     /**
      * DELETE /api/posts/{id}
      * Elimina un post (soft delete)
-     */
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarPost(@PathVariable Long id) {
         postService.eliminarPost(id);
         return ResponseEntity.noContent().build();  // 204 No Content
     }
 }
+
+*/

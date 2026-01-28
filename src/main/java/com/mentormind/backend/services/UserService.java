@@ -1,87 +1,112 @@
 package com.mentormind.backend.services;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import com.mentormind.backend.entities.PostEntity;
+import com.mentormind.backend.entities.UserEntity;
+import com.mentormind.backend.entities.enums.Medal;
+import com.mentormind.backend.entities.enums.Rol;
+import com.mentormind.backend.entities.enums.State;
+import com.mentormind.backend.repositories.PostRepository;
+import com.mentormind.backend.repositories.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Optional;
+import java.time.LocalDateTime;
 
+/**
+ * USER SERVICE
+ * -----------------------------------------------------------------------------
+ * Responsabilidad:
+ * - Gestión del usuario ya existente / autenticado.
+ *
+ * Qué SÍ hace:
+ * - Soft delete de usuarios
+ * - Activar / desactivar cuentas
+ * - Edición de perfil (username, lenguajes, etc.)
+ * - Gestión de roles (STUDENT, TEACHER, etc.)
+ * - Gestión de puntuación y medallas
+ *
+ * Qué NO hace:
+ * - Login
+ * - Registro
+ * - Encriptación de contraseñas
+ * - Validación de credenciales
+ *
+ * Notas:
+ * - No usa PasswordEncoder
+ * - No conoce detalles de autenticación
+ * - Trabaja con usuarios ya creados
+ */
 @Service
-public class UserService implements IUserService {
+public class UserService {
 
-    @Autowired
-    private UserRepository repo;
+    private final UserRepository userRepository;
 
-    @Autowired
-    private BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-
-
-
-    /// Listar solo Usuarios Activos
-    @Override
-    public List<UserDTO> mostrarUsuariosActivos() {
-
-        // Solo usuarios activos
-        return repo.findByState(State.ACTIVATED)
-                .stream()
-                .map(Mappers::toDTO)
-                .toList();
+    // ====== CONSTRUCTOR ======
+    public UserService(UserRepository userRepository, PostRepository postRepository) {
+        this.userRepository = userRepository;
     }
 
-    /// Crear un Usuario
-    @Override
-    public UserDTO crearUsuario(UserDTO userDTO) {
-        var user = UserEntity.builder().
-                username(userDTO.getUsername())
-                .rol(Rol.STUDENT)
-                .puntuation(0)
-                .state(State.ACTIVATED)
-                .medal(Medal.BRONCE)
-                .email(userDTO.getEmail())
-                /// TODO Acordarse de pasar la encriptada
-                .password_hash(userDTO.getPassword_hash())
-                .build();
-        return Mappers.toDTO(repo.save(user));
+    // ====== SOFT DELETE ======
+    @Transactional
+    public void softDeleteUser(Long userId) {
+
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setState(State.DESACTIVATED);
+        user.setDeletedAt(LocalDateTime.now());
+
+        userRepository.save(user);
+
+        // Setteamos el soft delete en automatico de los post al hacer el de users
+        for (PostEntity post : user.getPosts()) {
+            post.setState(State.DESACTIVATED);
+            post.setDeletedAt(LocalDateTime.now());
+        }
     }
 
-    /// Actualizar un Usuario
-    @Override
-    public UserDTO actualizarUsuario(Long id, UserDTO userDTO) {
-        UserEntity user = repo.findById(id)
-                .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
-        user.setUsername(userDTO.getUsername());
+    // ====== ACTIVAR USUARIO ======
+    public void activateUser(Long userId) {
 
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        return Mappers.toDTO(repo.save(user));
+        user.setState(State.ACTIVATED);
+        user.setDeletedAt(null);
 
+        userRepository.save(user);
     }
 
-    /// "Eliminar" un Usuario (simplemente se hace un softDelete actualiza por asi decirlo el estado)
-    @Override
-    public void eliminarUsuario(Long id) {
-        UserEntity user = repo.findById(id)
-                .orElseThrow(() -> new NotFoundException("Usuario no encontrado o eliminado"));
+    // ====== ACTUALIZAR ROL ======
+    public void updateUserRole(Long userId, Rol rol) {
 
-        /// TODO Recordar cambiar esto por Los dtos LoginRequest y respones de entrada y salida
-        user.deactivate();
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        repo.save(user);
+        user.setRol(rol);
+
+        userRepository.save(user);
     }
 
-    /// opcional para reactivar usuario (TODO PONERLO EN EL CONTROLLER)
-    public void activarUsuario(Long id) {
-        UserEntity user = repo.findById(id)
-                .orElseThrow(() -> new NotFoundException("Usuario no encontrado"));
+    // ====== ACTUALIZAR MEDALLA ======
+    public void updateUserMedal(Long userId, Medal medal) {
 
-        user.activate();
-        repo.save(user);
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setMedal(medal);
+
+        userRepository.save(user);
     }
 
-    /// Buscar usuario por email EXACTO (case-sensitive)
-    /// Para login: el usuario debe escribir el email EXACTAMENTE como lo registró
-    /// Si se registró como "Alex@Test.COM", debe hacer login con "Alex@Test.COM" (no "alex@test.com")
-    public Optional<UserEntity> findByEmail(String email) {
-        return repo.findByEmail(email);  // Case-sensitive (exacto)
+    // ====== ACTUALIZAR PUNTUACIÓN ======
+    public void updateUserPuntuation(Long userId, Integer puntuation) {
+
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setPuntuation(puntuation);
+
+        userRepository.save(user);
     }
 }

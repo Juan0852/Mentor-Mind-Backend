@@ -3,8 +3,11 @@ package com.mentormind.backend.config;
 import com.mentormind.backend.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -25,17 +28,23 @@ public class SecurityConfig {
 
     /// Configuración principal de la seguridad HTTP
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter
-    ) throws Exception {
-        http.csrf(csrf -> csrf.disable()) /// Desactiva la protección CSRF (útil si la API se usa con JWT y no con sesiones)
-                .authorizeHttpRequests(auth -> auth /// Define qué rutas son públicas y cuáles requieren autenticación
-                        .requestMatchers("/auth/**").permitAll() /// Permite libre acceso a las rutas que empiecen por /auth/
-                        .anyRequest().authenticated() /// Todas las demás requieren autenticación
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+                        .anyRequest().permitAll()   // 🔓 TODO permitido
                 )
-                /// Inserta el filtro JWT antes del filtro estándar de autenticación por usuario/contraseña
-                /// Esto permite validar el token antes de que se intente cualquier autenticación tradicional.
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
-        /// Devuelve la configuración de seguridad ya construida
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                )
+                .formLogin(form -> form.disable())
+                .httpBasic(basic -> basic.disable());
+
         return http.build();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
     }
 }

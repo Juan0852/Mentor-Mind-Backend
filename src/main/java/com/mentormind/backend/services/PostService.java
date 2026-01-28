@@ -1,5 +1,7 @@
 package com.mentormind.backend.services;
-
+/*
+import com.mentormind.backend.repositories.PostRepository;
+import com.mentormind.backend.repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -126,3 +128,4 @@ public class PostService implements IPostService {
     }
 
 }
+*/

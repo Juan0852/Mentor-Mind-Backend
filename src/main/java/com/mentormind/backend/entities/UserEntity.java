@@ -1,12 +1,14 @@
 package com.mentormind.backend.entities;
 
+import com.mentormind.backend.entities.enums.Medal;
+import com.mentormind.backend.entities.enums.Rol;
+import com.mentormind.backend.entities.enums.State;
+import com.mentormind.backend.entities.enums.ProgrammingLanguage;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-
 
 @Entity
 @Table(name = "users")
@@ -20,7 +22,7 @@ public class UserEntity extends BaseEntity {
     private String username;
 
     @Email
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String email;
 
     @Column(nullable = false)
@@ -29,48 +31,133 @@ public class UserEntity extends BaseEntity {
     @Column(nullable = false)
     private Integer puntuation;
 
-
     @OneToMany(
-            mappedBy = "author",      // Le dice a JPA: "La relación está mapeada (controlada) por el campo author en la clase PostEntity".
-            cascade = CascadeType.ALL,   // propaga todas las operaciones del padre (usuario) a los hijos (posts).
-            fetch = FetchType.LAZY    // Define CUÁNDO se cargan los posts desde la base de datos.
+            mappedBy = "author",
+            cascade = CascadeType.ALL,
+            fetch = FetchType.LAZY
     )
-    private List<PostEntity> posts = new ArrayList<>();  // Inicializar aquí
-
-    // --- Métodos de sincronización de la relación ---
-    public void addPost(PostEntity post) {
-        posts.add(post);
-        post.setAuthor(this);  // sincroniza el lado dueño
-    }
-
-    public void removePost(PostEntity post) {
-        posts.remove(post);
-        post.setAuthor(null);   // rompe la relación
-    }
-
-
-    // --- Soft delete basado en estado ---
-    public void deactivate() {
-        this.state = State.DESACTIVATED;
-        this.setStateChangedAt(LocalDateTime.now()); // registramos la hora exacta
-        this.posts.forEach(PostEntity::deactivate); // opcional: desactivar posts
-    }
-
-    public void activate() {
-        this.state = State.ACTIVATED;
-    }
-
+    private List<PostEntity> posts = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
     @Column
     private Medal medal;
 
-    //Is STUDENT or TEACHER
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Rol rol;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private State state = State.ACTIVATED;
+    private State state;
+
+    //Lista de lenguajes de programación (enum)
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "user_programming_languages",
+            joinColumns = @JoinColumn(name = "user_id")
+    )
+    @Enumerated(EnumType.STRING)
+    @Column(name = "language", nullable = false)
+    private List<ProgrammingLanguage> programmingLanguages = new ArrayList<>();
+
+    // ====== Constructores ======
+
+    public UserEntity() {
+    }
+
+    public UserEntity(String username,
+                      String email,
+                      String password_hash,
+                      Integer puntuation,
+                      Medal medal,
+                      Rol rol,
+                      State state,
+                      List<ProgrammingLanguage> programmingLanguages) {
+        this.username = username;
+        this.email = email;
+        this.password_hash = password_hash;
+        this.puntuation = puntuation;
+        this.medal = medal;
+        this.rol = rol;
+        this.state = state;
+        this.programmingLanguages = programmingLanguages;
+    }
+
+    // ====== Getters y setters ======
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPassword_hash() {
+        return password_hash;
+    }
+
+    public void setPassword_hash(String password_hash) {
+        this.password_hash = password_hash;
+    }
+
+    public Integer getPuntuation() {
+        return puntuation;
+    }
+
+    public void setPuntuation(Integer puntuation) {
+        this.puntuation = puntuation;
+    }
+
+    public List<PostEntity> getPosts() {
+        return posts;
+    }
+
+    public void setPosts(List<PostEntity> posts) {
+        this.posts = posts;
+    }
+
+    public Medal getMedal() {
+        return medal;
+    }
+
+    public void setMedal(Medal medal) {
+        this.medal = medal;
+    }
+
+    public Rol getRol() {
+        return rol;
+    }
+
+    public void setRol(Rol rol) {
+        this.rol = rol;
+    }
+
+    public State getState() {
+        return state;
+    }
+
+    public void setState(State state) {
+        this.state = state;
+    }
+
+    public List<ProgrammingLanguage> getProgrammingLanguages() {
+        return programmingLanguages;
+    }
+
+    public void setProgrammingLanguages(List<ProgrammingLanguage> programmingLanguages) {
+        this.programmingLanguages = programmingLanguages;
+    }
 }

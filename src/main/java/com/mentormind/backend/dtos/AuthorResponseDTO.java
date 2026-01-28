@@ -1,8 +1,8 @@
 package com.mentormind.backend.dtos;
 
-import com.mentormind.backend.entities.Rol;
+import com.mentormind.backend.entities.enums.Rol;
 
-public class AuthorDTO {
+public class AuthorResponseDTO {
     private Long id;
     private String username;
     private Rol rol;

@@ -1,6 +1,7 @@
 package com.mentormind.backend.repositories;
 
 import com.mentormind.backend.entities.PostEntity;
+import com.mentormind.backend.entities.enums.State;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -16,4 +17,5 @@ public interface PostRepository extends JpaRepository<PostEntity, Long> {
 
     // Buscar por ID y que el estado coincida con el valor de 'Activo' (State)
     Optional<PostEntity> findByIdAndState(Long id, State state);
+
 }

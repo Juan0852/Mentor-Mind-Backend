@@ -1,8 +1,8 @@
 package com.mentormind.backend.seeders;
 
-import com.mentormind.backend.entities.Medal;
-import com.mentormind.backend.entities.Rol;
-import com.mentormind.backend.entities.State;
+import com.mentormind.backend.entities.enums.Medal;
+import com.mentormind.backend.entities.enums.Rol;
+import com.mentormind.backend.entities.enums.State;
 import com.mentormind.backend.entities.UserEntity;
 import com.mentormind.backend.repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +11,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-
+/*
 @Component
 @Order(1)
 public class UserSeeder implements CommandLineRunner {
@@ -53,3 +53,6 @@ public class UserSeeder implements CommandLineRunner {
         }
     }
 }
+
+
+ */

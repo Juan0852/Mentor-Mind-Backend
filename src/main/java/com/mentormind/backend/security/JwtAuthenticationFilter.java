@@ -2,6 +2,7 @@ package com.mentormind.backend.security;
 
 
 import com.mentormind.backend.entities.UserEntity;
+import com.mentormind.backend.repositories.UserRepository;
 import com.mentormind.backend.services.UserService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,12 +25,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtUtil jwtUtil;
 
     private final UserService userService;
+    private final UserRepository userRepository;
 
 
     /// Constructor para inyectar dependencias
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserService userService) {
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserService userService, UserRepository userRepository) {
         this.jwtUtil = jwtUtil;
         this.userService = userService;
+        this.userRepository = userRepository;
     }
 
     /// Metodo principal que se ejecuta en cada peticion Http
@@ -45,6 +48,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         //Si non hay header o no empieza con "Bearer", continua sin autenticar
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
+            return;
         }
 
         // Extrae el token JWT (quitando "Bearer " que son 7 caracteres)
@@ -55,7 +59,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String email = jwtUtil.extractEmail(token);
 
             /// Busca el usuario en la base de datos por email
-            Optional<UserEntity> userModelOptional = userService.findByEmail(email);
+            Optional<UserEntity> userModelOptional = userRepository.findByEmail(email);
 
             /// Si el usuario no existe, continúa sin autenticar
             if (userModelOptional.isEmpty()) {
@@ -92,3 +96,4 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 }
+
