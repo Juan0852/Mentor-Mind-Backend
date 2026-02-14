@@ -17,15 +17,13 @@ public final class AuthMapper {
         UserEntity user = new UserEntity();
         user.setUsername(dto.getUsername());
         user.setEmail(dto.getEmail());
-        user.setPassword_hash(passwordHash); // El hash que viene del Service
-        user.setPuntuation(0);               // Valores por defecto de negocio
-        user.setMedal(null);
+        user.setPassword_hash(passwordHash);
         user.setRol(dto.getRol());
-        user.setState(State.ACTIVATED);
         user.setProgrammingLanguages(dto.getProgrammingLanguages());
 
         return user;
     }
+
 
     // ====== ENTITY -> RESPONSE DTO ======
     public static RegisterUserResponseDTO toResponseDTO(UserEntity entity,String token, String message) {

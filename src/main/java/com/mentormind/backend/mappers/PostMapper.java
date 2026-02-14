@@ -1,12 +1,5 @@
 package com.mentormind.backend.mappers;
 
-import com.mentormind.backend.dtos.postDto.CreatePostRequestDto;
-import com.mentormind.backend.dtos.postDto.PostResponseDto;
-import com.mentormind.backend.dtos.postDto.PostSummaryResponseDto;
-import com.mentormind.backend.dtos.postDto.UpdatePostRequestDto;
-import com.mentormind.backend.entities.PostEntity;
-import com.mentormind.backend.entities.UserEntity;
-import com.mentormind.backend.entities.enums.State;
 /*
 public final class PostMapper {
 

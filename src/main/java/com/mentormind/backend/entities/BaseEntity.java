@@ -1,22 +1,19 @@
 package com.mentormind.backend.entities;
 
 import jakarta.persistence.*;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
 
 import java.time.LocalDateTime;
 
 /// Registra un listener de eventos de JPA
 /// Escucha los ciclos de vida de las entidades
-/// AuditingEntityListener.class -->
 /// Detecta cuando se persiste una nueva entidad (@PrePersist)
 /// Detecta cuando se actualiza una entidad existente (@PreUpdate)
 /// Rellena automáticamente campos de auditoría
 @MappedSuperclass
-@EntityListeners(AuditingEntityListener.class)
 public abstract class BaseEntity {
 
     // ====== CAMPOS DE AUDITORÍA ======
-
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

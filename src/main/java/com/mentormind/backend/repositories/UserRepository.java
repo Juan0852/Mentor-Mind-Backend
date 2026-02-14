@@ -12,11 +12,15 @@ import java.util.Optional;
 
 @Service
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
+
     // Buscar un usuario por username
     Optional<UserEntity> findByUsername(String username);
 
     // Devuelve solo usuarios con el estado indicado
     List<UserEntity> findByState(State state);
+
+    // Buscar por Id y por estado para el softdelete
+    Optional<UserEntity> findByIdAndState(Long id, State state);
 
     /// Busca usuario por email IGNORANDO mayúsculas/minúsculas
     /// Se usa en login y en JwtAuthenticationFilter

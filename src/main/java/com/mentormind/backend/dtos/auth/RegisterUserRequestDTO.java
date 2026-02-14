@@ -74,7 +74,7 @@ public class RegisterUserRequestDTO {
     public String getPassword() {
         return password;
     }
-    // ⚠️ Nunca exponer el password fuera del backend
+    // Nunca exponer el password fuera del backend
     public void setPassword(String password) {
         this.password = password;
     }

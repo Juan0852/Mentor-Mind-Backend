@@ -50,7 +50,8 @@ public class UserService {
     @Transactional
     public void softDeleteUser(Long userId) {
 
-        UserEntity user = userRepository.findById(userId)
+        UserEntity user = userRepository
+                .findByIdAndState(userId, State.ACTIVATED)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         user.setState(State.DESACTIVATED);
@@ -58,7 +59,7 @@ public class UserService {
 
         userRepository.save(user);
 
-        // Setteamos el soft delete en automatico de los post al hacer el de users
+        // Cascada lógica (no JPA cascade)
         for (PostEntity post : user.getPosts()) {
             post.setState(State.DESACTIVATED);
             post.setDeletedAt(LocalDateTime.now());

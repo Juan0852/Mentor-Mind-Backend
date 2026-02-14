@@ -1,10 +1,10 @@
 package com.mentormind.backend.dtos.postDto;
 
-import com.mentormind.backend.dtos.userDto.UserSummaryResponseDto;
+import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
 
 import java.time.LocalDateTime;
 
-public class PostResponseDto {
+public class PostResponseDTO {
     private Long id;
     private String title;
     private String content;
@@ -12,11 +12,11 @@ public class PostResponseDto {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    private UserSummaryResponseDto author;
+    private UserSummaryResponseDTO author;
 
 
     // ==== CONSTRUCTOR ====
-    public PostResponseDto(Long id, String title, String content, LocalDateTime createdAt, LocalDateTime updatedAt, UserSummaryResponseDto author) {
+    public PostResponseDTO(Long id, String title, String content, LocalDateTime createdAt, LocalDateTime updatedAt, UserSummaryResponseDTO author) {
         this.id = id;
         this.title = title;
         this.content = content;
@@ -47,7 +47,7 @@ public class PostResponseDto {
         return updatedAt;
     }
 
-    public UserSummaryResponseDto getAuthor() {
+    public UserSummaryResponseDTO getAuthor() {
         return author;
     }
 }

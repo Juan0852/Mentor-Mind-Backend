@@ -1,6 +1,6 @@
 package com.mentormind.backend.dtos.postDto;
 
-public class CreatePostRequestDto {
+public class CreatePostRequestDTO {
     private String title;
     private String content;
     private Long authorId;

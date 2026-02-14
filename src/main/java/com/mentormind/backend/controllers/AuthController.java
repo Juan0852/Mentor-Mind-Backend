@@ -1,6 +1,7 @@
 package com.mentormind.backend.controllers;
 
 import com.mentormind.backend.dtos.auth.LoginUserRequestDTO;
+import com.mentormind.backend.dtos.auth.LoginUserResponseDTO;
 import com.mentormind.backend.dtos.auth.RegisterUserRequestDTO;
 import com.mentormind.backend.dtos.auth.RegisterUserResponseDTO;
 import com.mentormind.backend.services.auth.AuthService;
@@ -23,19 +24,17 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<RegisterUserResponseDTO> register(@Valid @RequestBody RegisterUserRequestDTO request) {
         // El controlador solo recibe, el Service ejecuta la lógica y devuelve el DTO listo
-        RegisterUserResponseDTO response = authService.register(request);
+        RegisterUserResponseDTO response = authService.registerAndLogin(request);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 
     // ====== LOGIN ======
     @PostMapping("/login")
-    public ResponseEntity<String> login(@Valid @RequestBody LoginUserRequestDTO request) {
-        boolean isAuthenticated = authService.login(request.getEmail(), request.getPassword());
+    public ResponseEntity<LoginUserResponseDTO> login(
+            @Valid @RequestBody LoginUserRequestDTO request) {
 
-        if (isAuthenticated) {
-            return ResponseEntity.ok("Login exitoso");
-        } else {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales inválidas");
-        }
+        LoginUserResponseDTO response = authService.login(request);
+        return ResponseEntity.ok(response);
     }
+
 }

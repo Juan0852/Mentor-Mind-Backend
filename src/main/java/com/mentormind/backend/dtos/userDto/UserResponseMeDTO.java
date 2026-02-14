@@ -15,7 +15,7 @@ import java.util.List;
  * - Endpoint /me
  * - Detalle completo de usuario
  */
-public class UserResponseMeDto {
+public class UserResponseMeDTO {
 
     private final Long id;
     private final String username;
@@ -26,7 +26,7 @@ public class UserResponseMeDto {
     private final List<ProgrammingLanguage> programmingLanguages;
 
     // ====== CONSTRUCTOR ======
-    public UserResponseMeDto(Long id,
+    public UserResponseMeDTO(Long id,
                              String username,
                              String email,
                              Integer puntuation,

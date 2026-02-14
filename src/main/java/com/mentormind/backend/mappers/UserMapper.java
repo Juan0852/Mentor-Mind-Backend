@@ -1,8 +1,8 @@
 package com.mentormind.backend.mappers;
 
 import com.mentormind.backend.dtos.userDto.UpdateUserRequestDTO;
-import com.mentormind.backend.dtos.userDto.UserResponseMeDto;
-import com.mentormind.backend.dtos.userDto.UserSummaryResponseDto;
+import com.mentormind.backend.dtos.userDto.UserResponseMeDTO;
+import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
 import com.mentormind.backend.entities.UserEntity;
 
 import java.util.List;
@@ -34,13 +34,14 @@ public final class UserMapper {
      * - Endpoint /me
      * - Vista completa de perfil
      */
-    public static UserResponseMeDto toUserResponseMeDto(UserEntity user) {
+    // Entity a DTO
+    public static UserResponseMeDTO toUserResponseMeDto(UserEntity user) {
 
         if (user == null) {
             return null;
         }
 
-        return new UserResponseMeDto(
+        return new UserResponseMeDTO(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
@@ -58,13 +59,14 @@ public final class UserMapper {
      * - Listados
      * - Referencias ligeras
      */
-    public static UserSummaryResponseDto toUserSummaryResponseDto(UserEntity user) {
+    //DTO a entity
+    public static UserSummaryResponseDTO toUserSummaryResponseDto(UserEntity user) {
 
         if (user == null) {
             return null;
         }
 
-        return new UserSummaryResponseDto(
+        return new UserSummaryResponseDTO(
                 user.getId(),
                 user.getUsername(),
                 user.getRol()
@@ -75,7 +77,7 @@ public final class UserMapper {
      * Convierte una lista de UserEntity en una lista de UserSummaryResponseDto.
      * Nunca se deben exponer entidades directamente.
      */
-    public static List<UserSummaryResponseDto> toUserSummaryList(List<UserEntity> users) {
+    public static List<UserSummaryResponseDTO> toUserSummaryList(List<UserEntity> users) {
 
         if (users == null || users.isEmpty()) {
             return List.of();
