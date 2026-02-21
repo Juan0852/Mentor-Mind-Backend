@@ -4,15 +4,35 @@ import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
 
 import java.time.LocalDateTime;
 
+/**
+ * POST RESPONSE DTO
+ * -----------------------------------------------------------------------------
+ * Representa la vista completa de un post.
+ *
+ * Se utiliza en:
+ * - Endpoint GET /posts/{id}
+ *
+ * Contiene toda la información necesaria para visualizar un post
+ * en detalle.
+ *
+ * Es inmutable:
+ * - Todos sus atributos son final.
+ * - No contiene setters.
+ *
+ * No contiene lógica de negocio.
+ *
+ * Responsabilidad:
+ * - Exponer datos hacia el exterior de forma segura y controlada.
+ */
 public class PostResponseDTO {
-    private Long id;
-    private String title;
-    private String content;
+    private final Long id;
+    private final String title;
+    private final String content;
 
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private final LocalDateTime createdAt;
+    private final LocalDateTime updatedAt;
 
-    private UserSummaryResponseDTO author;
+    private final UserSummaryResponseDTO author;
 
 
     // ==== CONSTRUCTOR ====

@@ -1,10 +1,12 @@
 package com.mentormind.backend.services;
 
+import com.mentormind.backend.dtos.userDto.UpdateUserRequestDTO;
 import com.mentormind.backend.entities.PostEntity;
 import com.mentormind.backend.entities.UserEntity;
 import com.mentormind.backend.entities.enums.Medal;
 import com.mentormind.backend.entities.enums.Rol;
 import com.mentormind.backend.entities.enums.State;
+import com.mentormind.backend.exceptions.NotFoundException;
 import com.mentormind.backend.repositories.PostRepository;
 import com.mentormind.backend.repositories.UserRepository;
 import org.springframework.stereotype.Service;
@@ -50,13 +52,17 @@ public class UserService {
     @Transactional
     public void softDeleteUser(Long userId) {
 
+        // Buscar solo usuarios ACTIVATED
         UserEntity user = userRepository
                 .findByIdAndState(userId, State.ACTIVATED)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        // Cambia el estado
         user.setState(State.DESACTIVATED);
+        // Registra el evento de cambio
         user.setDeletedAt(LocalDateTime.now());
 
+        // Guarda
         userRepository.save(user);
 
         // Cascada lógica (no JPA cascade)
@@ -64,6 +70,20 @@ public class UserService {
             post.setState(State.DESACTIVATED);
             post.setDeletedAt(LocalDateTime.now());
         }
+    }
+    // ====== ACTUALIZAR USUARIO ======
+    public void updateUser(Long id, UpdateUserRequestDTO request) {
+
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+
+        if (user.getState() != State.ACTIVATED) {
+            throw new IllegalStateException("User not active");
+        }
+
+        user.setUsername(request.getUsername());
+
+        userRepository.save(user);
     }
 
     // ====== ACTIVAR USUARIO ======

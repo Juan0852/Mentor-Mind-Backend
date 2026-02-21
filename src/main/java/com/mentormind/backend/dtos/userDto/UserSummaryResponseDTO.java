@@ -2,7 +2,21 @@ package com.mentormind.backend.dtos.userDto;
 
 import com.mentormind.backend.entities.enums.Rol;
 
-/// Para listados o referencias ligeras (como autor de un post) (LISTADOS)
+/**
+ * USER SUMMARY RESPONSE DTO
+ * -----------------------------------------------------------------------------
+ * Representa una versión reducida de un usuario.
+ *
+ * Se utiliza en:
+ * - Referencias (autor de un post, comentarios, listados)
+ *
+ * Contiene únicamente datos identificativos básicos.
+ *
+ * Es inmutable.
+ *
+ * Responsabilidad:
+ * - Representar un usuario de forma ligera en otros recursos.
+ */
 public class UserSummaryResponseDTO {
 
     private final Long id;

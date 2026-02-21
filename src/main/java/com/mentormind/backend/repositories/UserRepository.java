@@ -17,7 +17,7 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findByUsername(String username);
 
     // Devuelve solo usuarios con el estado indicado
-    List<UserEntity> findByState(State state);
+    List<UserEntity> findAllByState(State state);
 
     // Buscar por Id y por estado para el softdelete
     Optional<UserEntity> findByIdAndState(Long id, State state);

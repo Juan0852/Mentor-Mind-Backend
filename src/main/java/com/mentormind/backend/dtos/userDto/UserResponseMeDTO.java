@@ -7,13 +7,21 @@ import com.mentormind.backend.entities.enums.Rol;
 import java.util.List;
 
 /**
- * USER RESPONSE DTO
+ * USER RESPONSE ME DTO
  * -----------------------------------------------------------------------------
- * Respuesta completa para cuando se solicitan los datos de un usuario (PERFIL PROPIO).
- * Se utiliza para:
- * - Ver el perfil de un usuario
- * - Endpoint /me
- * - Detalle completo de usuario
+ * Representa la información completa del usuario autenticado.
+ *
+ * Se utiliza en:
+ * - Endpoint GET /users/me
+ *
+ * Contiene datos detallados del perfil propio.
+ *
+ * Es inmutable.
+ *
+ * No contiene lógica de negocio.
+ *
+ * Responsabilidad:
+ * - Exponer el estado actual del usuario autenticado.
  */
 public class UserResponseMeDTO {
 
@@ -39,7 +47,7 @@ public class UserResponseMeDTO {
         this.puntuation = puntuation;
         this.rol = rol;
         this.medal = medal;
-        this.programmingLanguages = programmingLanguages;
+        this.programmingLanguages = List.copyOf(programmingLanguages);
     }
 
     // ====== GETTERS  ======

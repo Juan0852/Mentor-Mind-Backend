@@ -59,17 +59,17 @@ public final class UserMapper {
      * - Listados
      * - Referencias ligeras
      */
-    //DTO a entity
-    public static UserSummaryResponseDTO toUserSummaryResponseDto(UserEntity user) {
+    //DTO -> entity
+    public static UserSummaryResponseDTO toUserSummaryResponseDto(UserEntity userEntity) {
 
-        if (user == null) {
+        if (userEntity == null) {
             return null;
         }
 
         return new UserSummaryResponseDTO(
-                user.getId(),
-                user.getUsername(),
-                user.getRol()
+                userEntity.getId(),
+                userEntity.getUsername(),
+                userEntity.getRol()
         );
     }
 
