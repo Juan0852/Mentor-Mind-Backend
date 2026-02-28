@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 
 @RestController
-@RequestMapping("/api/v1/users")
+@RequestMapping("/users")
 public class UserController { // Nombre corregido a UserController
 
     private final UserService userService;
@@ -22,7 +22,7 @@ public class UserController { // Nombre corregido a UserController
 
 
     // ====== ELIMINAR USUARIO  ======
-    @DeleteMapping("/{id}")
+    @PutMapping("/delete{id}")
     public ResponseEntity<Void> deactivateUser(@PathVariable Long id) {
 
         userService.softDeleteUser(id);
