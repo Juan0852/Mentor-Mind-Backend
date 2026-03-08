@@ -3,6 +3,7 @@ package com.mentormind.backend.entities;
 import com.mentormind.backend.entities.enums.ProgrammingLanguage;
 import com.mentormind.backend.entities.enums.State;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ public class PostEntity extends BaseEntity {
     @JoinColumn(name = "author_id", nullable = false)
     private UserEntity author;
 
+    @NotBlank
     @Column(nullable = false, length = 500)
     private String title;
 
@@ -33,7 +35,7 @@ public class PostEntity extends BaseEntity {
     @Column(nullable = false)
     private State state;
 
-    // 👇 Tecnologías usadas en el post (enum)
+    // Tecnologías usadas en el post (enum)
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "post_programming_languages",
