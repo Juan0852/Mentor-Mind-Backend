@@ -1,6 +1,5 @@
 package com.mentormind.backend.config;
 
-import com.mentormind.backend.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -26,19 +25,51 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JwtAuthEntryPoint jwtAuthEntryPoint;
+
+    // Inyección por constructor (sin Lombok, sin @Autowired)
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+                          JwtAuthEntryPoint jwtAuthEntryPoint) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.jwtAuthEntryPoint = jwtAuthEntryPoint;
+    }
     /// Configuración principal de la seguridad HTTP
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
         http
+                // Desactivamos CSRF porque estamos haciendo una API stateless con JWT
                 .csrf(csrf -> csrf.disable())
-                .authorizeHttpRequests(auth -> auth
-                        .anyRequest().permitAll()   // 🔓 TODO permitido
-                )
+
+                // No queremos sesión HTTP, cada petición se autentica con el token
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                .formLogin(form -> form.disable())
-                .httpBasic(basic -> basic.disable());
+
+                // Qué hacer cuando falta autenticación o el token es inválido
+                .exceptionHandling(ex ->
+                        ex.authenticationEntryPoint(jwtAuthEntryPoint)
+                )
+
+                // Autorización por rutas (quién puede entrar a qué)
+                .authorizeHttpRequests(auth -> auth
+                        // Rutas públicas (login, register, etc.)
+                        .requestMatchers("/auth/**").permitAll()
+
+                        // Rutas solo admin
+                        .requestMatchers("/users/admin/**").hasRole("ADMIN")
+
+                        // Rutas que requieren estar autenticado
+                        .requestMatchers("/users/**").authenticated()
+                        .requestMatchers("/posts/**").authenticated()
+
+                        // Cualquier otra ruta, de momento también autenticada
+                        .anyRequest().authenticated()
+                );
+
+        // Registramos nuestro filtro JWT antes del filtro de autenticación por defecto
+        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

@@ -5,12 +5,13 @@ import com.mentormind.backend.entities.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
 
-@Service
+@Repository
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
     // Buscar un usuario por username
@@ -27,4 +28,8 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     /// Permite encontrar el usuario aunque el JWT tenga el email en diferente capitalización
     @Query("SELECT u FROM UserEntity u WHERE LOWER(u.email) = LOWER(:email)")
     Optional<UserEntity> findByEmail(@Param("email") String email);
+
+    boolean existsByUsername(String username);
+
+    boolean existsByUsernameAndIdNot(String username, Long id);
 }

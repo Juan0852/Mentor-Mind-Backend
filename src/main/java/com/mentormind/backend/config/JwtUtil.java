@@ -1,4 +1,4 @@
-package com.mentormind.backend.security;
+package com.mentormind.backend.config;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -47,5 +47,9 @@ public class JwtUtil {
     /// Verifica si el token ha expirado comparando fecha de expiración con fecha actual
     private boolean isTokenExpired(String token) {
         return extractClaims(token).getExpiration().before(new Date());
+    }
+
+    public String extractUsername(String token) {
+        return extractEmail(token);
     }
 }

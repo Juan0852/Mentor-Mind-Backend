@@ -7,10 +7,11 @@ import com.mentormind.backend.dtos.auth.RegisterUserResponseDTO;
 import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
 import com.mentormind.backend.entities.UserEntity;
 import com.mentormind.backend.entities.enums.State;
+import com.mentormind.backend.exceptions.InvalidCredentialExceptions;
 import com.mentormind.backend.mappers.AuthMapper;
 import com.mentormind.backend.mappers.UserMapper;
 import com.mentormind.backend.repositories.UserRepository;
-import com.mentormind.backend.security.JwtUtil;
+import com.mentormind.backend.config.JwtUtil;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -55,20 +56,25 @@ public class AuthService {
 
         // 1. Buscar usuario por email
         UserEntity user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Credenciales inválidas"));
+                .orElseThrow(() -> new InvalidCredentialExceptions("Credenciales inválidas"));
 
-        // 2. Comprobar contraseña
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword_hash())) {
-            throw new RuntimeException("Credenciales inválidas");
+        // 2. Verificar que esté ACTIVO
+        if (user.getState() != State.ACTIVATED) {
+            throw new InvalidCredentialExceptions("Credenciales inválidas");
         }
 
-        // 3. Generar token
+        // 3. Comprobar contraseña
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword_hash())) {
+            throw new InvalidCredentialExceptions("Credenciales inválidas");
+        }
+
+        // 4. Generar token
         String token = jwtUtil.generateToken(user.getEmail());
 
-        // 4. Crear el summary del usuario
+        // 5. Crear el summary del usuario
         UserSummaryResponseDTO userSummary = UserMapper.toUserSummaryResponseDto(user);
 
-        // 5. Devolver respuesta de login
+        // 6. Devolver respuesta de login
         return new LoginUserResponseDTO(
                 token,
                 "Login exitoso",
