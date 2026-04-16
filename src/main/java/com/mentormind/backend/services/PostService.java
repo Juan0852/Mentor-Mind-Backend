@@ -8,6 +8,7 @@ import com.mentormind.backend.entities.PostEntity;
 import com.mentormind.backend.entities.UserEntity;
 import com.mentormind.backend.entities.enums.State;
 import com.mentormind.backend.exceptions.NotFoundException;
+import com.mentormind.backend.mappers.PostMapper;
 import com.mentormind.backend.repositories.PostRepository;
 import com.mentormind.backend.repositories.UserRepository;
 import org.springframework.stereotype.Service;
@@ -256,7 +257,7 @@ public class PostService {
 
         // Configurar relacion Bidireccional
         post.setAuthor(author);
-        author.getPosts().add(post);
+        author.getPosts().add(post);    
 
         //Guardar usando cascade desde el usuario
         postRepository.save(post);
@@ -316,6 +317,8 @@ public class PostService {
         // Aplicar cambios
         post.setTitle(dto.getTitle());
         post.setContent(dto.getContent());
+
+        PostMapper.updateEntityFromDTO(dto, post);
 
         // Devolver ResponseDTO
         return PostMapper.toPostResponseDTO(post);

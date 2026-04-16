@@ -26,19 +26,19 @@ public class PostSummaryResponseDTO {
 
     private final Long id;
     private final String title;
-    private final String contentPreview;
+    private final String content;
     private final LocalDateTime createdAt;
     private final UserSummaryResponseDTO author;
 
     // ====== CONSTRUCTOR  ======
     public PostSummaryResponseDTO(Long id,
                                   String title,
-                                  String contentPreview,
+                                  String content,
                                   LocalDateTime createdAt,
                                   UserSummaryResponseDTO author) {
         this.id = id;
         this.title = title;
-        this.contentPreview = contentPreview;
+        this.content = content;
         this.createdAt = createdAt;
         this.author = author;
     }
@@ -52,8 +52,8 @@ public class PostSummaryResponseDTO {
         return title;
     }
 
-    public String getContentPreview() {
-        return contentPreview;
+    public String getContent() {
+        return content;
     }
 
     public LocalDateTime getCreatedAt() {
