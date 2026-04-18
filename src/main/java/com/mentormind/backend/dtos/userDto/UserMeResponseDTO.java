@@ -7,7 +7,7 @@ import com.mentormind.backend.entities.enums.Rol;
 import java.util.List;
 
 /**
- * USER RESPONSE ME DTO
+ * USER ME RESPONSE DTO
  * -----------------------------------------------------------------------------
  * Representa la información completa del usuario autenticado.
  *
@@ -16,27 +16,33 @@ import java.util.List;
  *
  * Contiene datos detallados del perfil propio.
  *
- * Es inmutable.
+ * Lineamiento:
+ * - Es un ResponseDTO, por lo tanto es inmutable.
+ * - Se construye con constructor completo.
+ * - Expone solo getters.
+ * - No tiene constructor vacio ni setters.
  *
  * No contiene lógica de negocio.
  *
  * Responsabilidad:
  * - Exponer el estado actual del usuario autenticado.
  */
-public class UserResponseMeDTO {
+public class UserMeResponseDTO {
 
     private final Long id;
     private final String username;
     private final String email;
+    private final String profileImageUrl;
     private final Integer puntuation;
     private final Rol rol;
     private final Medal medal;
     private final List<ProgrammingLanguage> programmingLanguages;
 
     // ====== CONSTRUCTOR ======
-    public UserResponseMeDTO(Long id,
+    public UserMeResponseDTO(Long id,
                              String username,
                              String email,
+                             String profileImageUrl,
                              Integer puntuation,
                              Rol rol,
                              Medal medal,
@@ -44,10 +50,13 @@ public class UserResponseMeDTO {
         this.id = id;
         this.username = username;
         this.email = email;
+        this.profileImageUrl = profileImageUrl;
         this.puntuation = puntuation;
         this.rol = rol;
         this.medal = medal;
-        this.programmingLanguages = List.copyOf(programmingLanguages);
+        this.programmingLanguages = programmingLanguages == null
+                ? List.of()
+                : List.copyOf(programmingLanguages);
     }
 
     // ====== GETTERS  ======
@@ -66,6 +75,9 @@ public class UserResponseMeDTO {
         return email;
     }
 
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
 
     public Integer getPuntuation() {
         return puntuation;

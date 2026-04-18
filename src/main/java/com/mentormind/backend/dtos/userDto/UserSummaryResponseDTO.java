@@ -21,12 +21,14 @@ public class UserSummaryResponseDTO {
 
     private final Long id;
     private final String username;
+    private final String profileImageUrl;
     private final Rol rol;
 
     // ====== CONSTRUCTOR ======
-    public UserSummaryResponseDTO(Long id, String username, Rol rol) {
+    public UserSummaryResponseDTO(Long id, String username, String profileImageUrl, Rol rol) {
         this.id = id;
         this.username = username;
+        this.profileImageUrl = profileImageUrl;
         this.rol = rol;
     }
 
@@ -39,8 +41,11 @@ public class UserSummaryResponseDTO {
         return username;
     }
 
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
+
     public Rol getRol() {
         return rol;
     }
 }
-

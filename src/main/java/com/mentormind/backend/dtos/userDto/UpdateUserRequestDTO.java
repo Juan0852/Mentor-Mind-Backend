@@ -1,7 +1,5 @@
 package com.mentormind.backend.dtos.userDto;
 
-import jakarta.validation.constraints.NotBlank;
-
 /**
  * UPDATE USER REQUEST DTO
  * -----------------------------------------------------------------------------
@@ -19,8 +17,9 @@ import jakarta.validation.constraints.NotBlank;
  */
 public class UpdateUserRequestDTO {
 
-    @NotBlank(message = "El username no puede estar vacio")
     private String username;
+
+    private String profileImageUrl;
 
     // ====== CONSTRUCTOR VACIO ======
     public UpdateUserRequestDTO() {
@@ -33,5 +32,13 @@ public class UpdateUserRequestDTO {
 
     public void setUsername(String username) {
         this.username = username;
+    }
+
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
+
+    public void setProfileImageUrl(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
     }
 }

@@ -1,98 +1,148 @@
 package com.mentormind.backend.controllers;
 
-/*
+import com.mentormind.backend.config.CustomUserDetails;
+import com.mentormind.backend.dtos.messageResponseDTO.ApiMessageResponseDTO;
+import com.mentormind.backend.dtos.postDto.CommentResponseDTO;
+import com.mentormind.backend.dtos.postDto.CreateCommentRequestDTO;
+import com.mentormind.backend.dtos.postDto.CreatePostRequestDTO;
+import com.mentormind.backend.dtos.postDto.CreatePostReportRequestDTO;
+import com.mentormind.backend.entities.enums.FeedFilterTab;
+import com.mentormind.backend.dtos.postDto.PostResponseDTO;
+import com.mentormind.backend.dtos.postDto.PostReportResponseDTO;
+import com.mentormind.backend.dtos.postDto.PostSummaryResponseDTO;
+import com.mentormind.backend.dtos.postDto.UpdatePostRequestDTO;
+import com.mentormind.backend.services.PostService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
 @RestController
-@RequestMapping("/api/posts")
+@RequestMapping("/posts")
 public class PostController {
 
-    @Autowired
-    private IPostService postService;
+    private final PostService postService;
 
-
-    // ============ LISTAR TODOS LOS POSTS ============
-    /**
-     * GET /api/posts
-     * Obtiene todos los posts
-     */
-    /*
-    @GetMapping
-    public ResponseEntity<List<PostDTO>> obtenerTodosLosPosts() {
-        List<PostDTO> posts = postService.mostrarPostsActivos();
-
-        if (posts.isEmpty()) {
-            return ResponseEntity.noContent().build();  // 204 si no hay posts
-        }
-
-        return ResponseEntity.ok(posts);
+    public PostController(PostService postService) {
+        this.postService = postService;
     }
 
+    @GetMapping
+    // FEATURED = destacados: feed tipo "para ti"; por ahora muestra todos los posts activos.
+    // NEW = nuevos: posts activos de los ultimos 15 dias ordenados por createdAt descendente.
+    // FRIENDS = amigos: posts activos de usuarios con amistad aceptada.
+    public ResponseEntity<Page<PostSummaryResponseDTO>> findAllActivePosts(
+            @RequestParam(defaultValue = "FEATURED") FeedFilterTab filter,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-    // ============ OBTENER UN POST POR ID ============
-    /**
-     * GET /api/posts/{id}
-     * Obtiene un post específico por su ID
+        int safeSize = Math.min(Math.max(size, 1), 10);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), safeSize);
+
+        return ResponseEntity.ok(
+                postService.findFeedPosts(filter, userDetails.getId(), pageable)
+        );
+    }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PostDTO> obtenerPostPorId(@PathVariable Long id) {
-        PostDTO post = postService.obtenerPostPorId(id);
-        return ResponseEntity.ok(post);
+    public ResponseEntity<PostResponseDTO> getPostById(@PathVariable Long id) {
+        return ResponseEntity.ok(postService.getPostById(id));
     }
-
-
-    // ============ OBTENER POSTS DE UN USUARIO ============
-    /**
-     * GET /api/posts/author/{userId}
-     * Obtiene todos los posts de un usuario específico
 
     @GetMapping("/author/{userId}")
-    public ResponseEntity<List<PostDTO>> obtenerPostsPorUsuario(@PathVariable Long userId) {
-        List<PostDTO> posts = postService.obtenerPostsPorUsuario(userId);
-
-        if (posts.isEmpty()) {
-            return ResponseEntity.noContent().build();
-        }
-
-        return ResponseEntity.ok(posts);
+    public ResponseEntity<List<PostSummaryResponseDTO>> getPostByAuthor(@PathVariable Long userId) {
+        return ResponseEntity.ok(postService.getPostByAuthor(userId));
     }
-
-
-    // ============ CREAR POST ============
-    /**
-     * POST /api/posts
-     * Crea un nuevo post
 
     @PostMapping
-    public ResponseEntity<PostDTO> crearPost(@RequestBody PostDTO postDTO) {
-        PostDTO nuevoPost = postService.crearPost(postDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(nuevoPost);  // 201 Created
+    public ResponseEntity<PostResponseDTO> createPost(
+            @Valid @RequestBody CreatePostRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        PostResponseDTO response = postService.createPost(request, userDetails.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-
-
-    // ============ ACTUALIZAR POST ============
-    /**
-     * PUT /api/posts/{id}
-     * Actualiza un post existente
 
     @PutMapping("/{id}")
-    public ResponseEntity<PostDTO> actualizarPost(
+    public ResponseEntity<PostResponseDTO> updatePost(
             @PathVariable Long id,
-            @RequestBody PostDTO postDTO) {
+            @Valid @RequestBody UpdatePostRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        PostDTO postActualizado = postService.actualizarPost(id, postDTO);
-        return ResponseEntity.ok(postActualizado);  // 200 OK
+        return ResponseEntity.ok(
+                postService.updatePost(request, id, userDetails.getId())
+        );
     }
 
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<CommentResponseDTO> addComment(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateCommentRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-    // ============ ELIMINAR POST ============
-    /**
-     * DELETE /api/posts/{id}
-     * Elimina un post (soft delete)
+        CommentResponseDTO response = postService.addComment(request, id, userDetails.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/{id}/stars")
+    public ResponseEntity<ApiMessageResponseDTO> addStar(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        postService.addStar(id, userDetails.getId());
+
+        return ResponseEntity.ok(
+                new ApiMessageResponseDTO("Star registrado correctamente")
+        );
+    }
+
+    @PostMapping("/{id}/reports")
+    public ResponseEntity<PostReportResponseDTO> reportPost(
+            @PathVariable Long id,
+            @Valid @RequestBody CreatePostReportRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        PostReportResponseDTO response = postService.reportPost(request, id, userDetails.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminarPost(@PathVariable Long id) {
-        postService.eliminarPost(id);
-        return ResponseEntity.noContent().build();  // 204 No Content
+    public ResponseEntity<ApiMessageResponseDTO> softDelete(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        postService.softDelete(id, userDetails.getId());
+
+        return ResponseEntity.ok(
+                new ApiMessageResponseDTO("Post desactivado correctamente")
+        );
+    }
+
+    @PatchMapping("/{id}/activate")
+    public ResponseEntity<ApiMessageResponseDTO> activatePost(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        postService.activatePost(id, userDetails.getId());
+
+        return ResponseEntity.ok(
+                new ApiMessageResponseDTO("Post activado correctamente")
+        );
     }
 }
-
-*/

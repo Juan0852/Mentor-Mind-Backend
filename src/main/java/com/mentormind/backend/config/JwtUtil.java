@@ -3,26 +3,33 @@ package com.mentormind.backend.config;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Component
 public class JwtUtil {
 
-    /// Clave secreta para firmar tokens (mínimo 32 caracteres para HS256)
-    private final String SECRET_KEY = "miClaveSecretaSegura1234567890123456789012345678901234567890";
+    private final SecretKey signingKey;
+    private final long expirationTime;
 
-    /// Tiempo de expiración del token: 24 horas en milisegundos
-    private final long EXPIRATION_TIME = 86400000;
+    public JwtUtil(@Value("${jwt.secret}") String secretKey,
+                   @Value("${jwt.expiration-ms}") long expirationTime) {
+        this.signingKey = Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+        this.expirationTime = expirationTime;
+    }
 
     /// Genera un token JWT para un usuario autenticado
     public String generateToken(String email) {
         return Jwts.builder()
                 .setSubject(email)        /// Email del usuario (identificador principal)
                 .setIssuedAt(new Date())  /// Fecha de creación del token
-                .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION_TIME)) /// Fecha de expiración
-                .signWith(SignatureAlgorithm.HS256, SECRET_KEY) /// Firma criptográfica con clave secreta
+                .setExpiration(new Date(System.currentTimeMillis() + expirationTime)) /// Fecha de expiración
+                .signWith(signingKey, SignatureAlgorithm.HS256) /// Firma criptográfica con clave secreta
                 .compact();  /// Construye y devuelve el token como String
     }
 
@@ -33,8 +40,9 @@ public class JwtUtil {
 
     /// Extrae todos los claims (datos) del token parseándolo y verificando la firma
     private Claims extractClaims(String token) {
-        return Jwts.parser()
-                .setSigningKey(SECRET_KEY)  /// Verifica que la firma sea válida con nuestra clave
+        return Jwts.parserBuilder()
+                .setSigningKey(signingKey)  /// Verifica que la firma sea válida con nuestra clave
+                .build()
                 .parseClaimsJws(token)      /// Parsea el token
                 .getBody();                 /// Obtiene los claims (datos internos)
     }

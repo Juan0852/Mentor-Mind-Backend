@@ -1,11 +1,8 @@
 package com.mentormind.backend.mappers;
 
-import com.mentormind.backend.dtos.userDto.UpdateUserRequestDTO;
-import com.mentormind.backend.dtos.userDto.UserResponseMeDTO;
+import com.mentormind.backend.dtos.userDto.UserMeResponseDTO;
 import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
-import com.mentormind.backend.entities.UserEntity;
-
-import java.util.List;
+import com.mentormind.backend.entities.user.UserEntity;
 
 /**
  * USER MAPPER
@@ -13,14 +10,14 @@ import java.util.List;
  * Clase responsable de transformar UserEntity en distintos DTOs de respuesta.
 
  * Responsabilidades:
- * - Entity -> UserResponseDto (perfil completo)
- * - Entity -> UserSummaryResponseDto (referencias / listados)
- * - List<Entity> -> List<SummaryDTO>
+ * - Entity -> UserMeResponseDTO (perfil completo)
+ * - Entity -> UserSummaryResponseDTO (referencias / listados)
 
  * NO:
  * - Accede a base de datos
  * - Contiene lógica de negocio
  * - Maneja seguridad o permisos
+ * - Actualiza entidades con datos de request
  */
 public final class UserMapper {
 
@@ -29,22 +26,23 @@ public final class UserMapper {
     }
 
     /**
-     * Convierte una UserEntity en un UserResponseDto (perfil completo).
+     * Convierte una UserEntity en un UserMeResponseDTO (perfil completo).
      * Usado para:
      * - Endpoint /me
      * - Vista completa de perfil
      */
     // Entity a DTO
-    public static UserResponseMeDTO toUserResponseMeDto(UserEntity user) {
+    public static UserMeResponseDTO toUserMeResponseDto(UserEntity user) {
 
         if (user == null) {
             return null;
         }
 
-        return new UserResponseMeDTO(
+        return new UserMeResponseDTO(
                 user.getId(),
                 user.getUsername(),
                 user.getEmail(),
+                user.getProfileImageUrl(),
                 user.getPuntuation(),
                 user.getRol(),
                 user.getMedal(),
@@ -52,14 +50,7 @@ public final class UserMapper {
         );
     }
 
-    /**
-     * Convierte una UserEntity en un UserSummaryResponseDto.
-     * Usado para:
-     * - Autor de un post
-     * - Listados
-     * - Referencias ligeras
-     */
-    //DTO -> entity
+    // Entity -> DTO
     public static UserSummaryResponseDTO toUserSummaryResponseDto(UserEntity userEntity) {
 
         if (userEntity == null) {
@@ -69,37 +60,8 @@ public final class UserMapper {
         return new UserSummaryResponseDTO(
                 userEntity.getId(),
                 userEntity.getUsername(),
+                userEntity.getProfileImageUrl(),
                 userEntity.getRol()
         );
-    }
-
-    /**
-     * Convierte una lista de UserEntity en una lista de UserSummaryResponseDto.
-     * Nunca se deben exponer entidades directamente.
-     */
-    public static List<UserSummaryResponseDTO> toUserSummaryList(List<UserEntity> users) {
-
-        if (users == null || users.isEmpty()) {
-            return List.of();
-        }
-
-        return users.stream()
-                .map(UserMapper::toUserSummaryResponseDto)
-                .toList();
-    }
-
-    // =========================
-    // REQUEST DTO -> ENTITY
-    // =========================
-
-    /**
-     * Map UpdateUserRequestDTO -> UserEntity
-     * Solo actualiza campos editables
-     */
-    public static void updateEntityFromRequest(UserEntity user, UpdateUserRequestDTO request) {
-        if (user == null || request == null) return;
-
-        // Solo actualizamos campos permitidos
-        user.setUsername(request.getUsername());
     }
 }

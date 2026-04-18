@@ -8,8 +8,14 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 /// Indica que esta clase define configuraciones de Spring (beans, etc.)
 @Configuration
@@ -21,7 +27,7 @@ public class SecurityConfig {
     /// Bean encargado de encriptar contraseñas con el algoritmo BCrypt.
     /// Es el que se usa al guardar o verificar contraseñas de usuarios.
     @Bean
-    public BCryptPasswordEncoder passwordEncoder() {
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
@@ -39,6 +45,9 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
+                // Permitimos que el frontend web consuma la API desde su propio origen.
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 // Desactivamos CSRF porque estamos haciendo una API stateless con JWT
                 .csrf(csrf -> csrf.disable())
 
@@ -56,6 +65,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Rutas públicas (login, register, etc.)
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers("/health/**").permitAll()
 
                         // Rutas solo admin
                         .requestMatchers("/users/admin/**").hasRole("ADMIN")
@@ -63,6 +73,7 @@ public class SecurityConfig {
                         // Rutas que requieren estar autenticado
                         .requestMatchers("/users/**").authenticated()
                         .requestMatchers("/posts/**").authenticated()
+                        .requestMatchers("/friendships/**").authenticated()
 
                         // Cualquier otra ruta, de momento también autenticada
                         .anyRequest().authenticated()
@@ -73,9 +84,25 @@ public class SecurityConfig {
 
         return http.build();
     }
-
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:3000",
+                "http://localhost:5173"
+        ));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 }

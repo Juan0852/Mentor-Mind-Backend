@@ -1,7 +1,10 @@
 package com.mentormind.backend.dtos.postDto;
 
 import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
+import com.mentormind.backend.entities.enums.PostCategory;
+import com.mentormind.backend.entities.enums.PostType;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -26,8 +29,14 @@ import java.time.LocalDateTime;
  */
 public class PostResponseDTO {
     private final Long id;
+    private final PostType postType;
     private final String title;
-    private final String content;
+    private final PostCategory category;
+    private final String imageUrl;
+    private final BigDecimal price;
+    private final String description;
+    private final Long commentCount;
+    private final Long starCount;
 
     private final LocalDateTime createdAt;
     private final LocalDateTime updatedAt;
@@ -36,10 +45,27 @@ public class PostResponseDTO {
 
 
     // ==== CONSTRUCTOR ====
-    public PostResponseDTO(Long id, String title, String content, LocalDateTime createdAt, LocalDateTime updatedAt, UserSummaryResponseDTO author) {
+    public PostResponseDTO(Long id,
+                           PostType postType,
+                           String title,
+                           PostCategory category,
+                           String imageUrl,
+                           BigDecimal price,
+                           String description,
+                           Long commentCount,
+                           Long starCount,
+                           LocalDateTime createdAt,
+                           LocalDateTime updatedAt,
+                           UserSummaryResponseDTO author) {
         this.id = id;
+        this.postType = postType;
         this.title = title;
-        this.content = content;
+        this.category = category;
+        this.imageUrl = imageUrl;
+        this.price = price;
+        this.description = description;
+        this.commentCount = commentCount;
+        this.starCount = starCount;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.author = author;
@@ -51,12 +77,36 @@ public class PostResponseDTO {
         return id;
     }
 
+    public PostType getPostType() {
+        return postType;
+    }
+
     public String getTitle() {
         return title;
     }
 
-    public String getContent() {
-        return content;
+    public PostCategory getCategory() {
+        return category;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public BigDecimal getPrice() {
+        return price;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Long getCommentCount() {
+        return commentCount;
+    }
+
+    public Long getStarCount() {
+        return starCount;
     }
 
     public LocalDateTime getCreatedAt() {

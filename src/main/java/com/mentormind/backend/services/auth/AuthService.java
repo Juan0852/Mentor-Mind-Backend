@@ -4,14 +4,13 @@ import com.mentormind.backend.dtos.auth.LoginUserRequestDTO;
 import com.mentormind.backend.dtos.auth.LoginUserResponseDTO;
 import com.mentormind.backend.dtos.auth.RegisterUserRequestDTO;
 import com.mentormind.backend.dtos.auth.RegisterUserResponseDTO;
-import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
-import com.mentormind.backend.entities.UserEntity;
+import com.mentormind.backend.entities.user.UserEntity;
 import com.mentormind.backend.entities.enums.State;
-import com.mentormind.backend.exceptions.InvalidCredentialExceptions;
+import com.mentormind.backend.exceptions.InvalidCredentialsException;
 import com.mentormind.backend.mappers.AuthMapper;
-import com.mentormind.backend.mappers.UserMapper;
 import com.mentormind.backend.repositories.UserRepository;
 import com.mentormind.backend.config.JwtUtil;
+import com.mentormind.backend.services.UserProgressService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -21,11 +20,16 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final UserProgressService userProgressService;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
+    public AuthService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       JwtUtil jwtUtil,
+                       UserProgressService userProgressService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.userProgressService = userProgressService;
     }
 
     public RegisterUserResponseDTO registerAndLogin(RegisterUserRequestDTO dto) {
@@ -37,8 +41,7 @@ public class AuthService {
         UserEntity user = AuthMapper.toEntity(dto, hash);
 
         // 3) Lógica de negocio / valores por defecto (AQUÍ)
-        user.setPuntuation(0);
-        user.setMedal(null); // o una medal inicial si la tienes
+        userProgressService.initializeProgress(user);
         user.setState(State.ACTIVATED);
 
         // 4) Guardamos
@@ -48,7 +51,7 @@ public class AuthService {
         String token = jwtUtil.generateToken(savedUser.getEmail());
 
         // 6) Respuesta
-        return AuthMapper.toResponseDTO(savedUser, token, "Usuario registrado con éxito");
+        return AuthMapper.toResponseDTO(savedUser, token);
     }
 
 
@@ -56,29 +59,22 @@ public class AuthService {
 
         // 1. Buscar usuario por email
         UserEntity user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new InvalidCredentialExceptions("Credenciales inválidas"));
+                .orElseThrow(() -> new InvalidCredentialsException("Credenciales inválidas"));
 
         // 2. Verificar que esté ACTIVO
         if (user.getState() != State.ACTIVATED) {
-            throw new InvalidCredentialExceptions("Credenciales inválidas");
+            throw new InvalidCredentialsException("Credenciales inválidas");
         }
 
         // 3. Comprobar contraseña
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword_hash())) {
-            throw new InvalidCredentialExceptions("Credenciales inválidas");
+            throw new InvalidCredentialsException("Credenciales inválidas");
         }
 
         // 4. Generar token
         String token = jwtUtil.generateToken(user.getEmail());
 
-        // 5. Crear el summary del usuario
-        UserSummaryResponseDTO userSummary = UserMapper.toUserSummaryResponseDto(user);
-
-        // 6. Devolver respuesta de login
-        return new LoginUserResponseDTO(
-                token,
-                "Login exitoso",
-                userSummary
-        );
+        // 5. Devolver respuesta de login
+        return AuthMapper.toLoginResponseDTO(user, token);
     }
 }

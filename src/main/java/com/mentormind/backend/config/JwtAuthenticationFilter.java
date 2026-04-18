@@ -1,20 +1,20 @@
 package com.mentormind.backend.config;
 
 
-import com.mentormind.backend.entities.UserEntity;
+import com.mentormind.backend.entities.user.UserEntity;
+import com.mentormind.backend.entities.enums.State;
 import com.mentormind.backend.repositories.UserRepository;
-import com.mentormind.backend.services.UserService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Optional;
 
 
@@ -24,14 +24,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
 
-    private final UserService userService;
     private final UserRepository userRepository;
 
 
     /// Constructor para inyectar dependencias
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserService userService, UserRepository userRepository) {
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserRepository userRepository) {
         this.jwtUtil = jwtUtil;
-        this.userService = userService;
         this.userRepository = userRepository;
     }
 
@@ -86,10 +84,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 // 7. Validar el token:
                 // - Firma válida
                 // - No expirado
-                // - Coincide con el email esperado
-                boolean isValid = jwtUtil.validateToken(token, email);
+                // - Coincide con el email del usuario cargado desde base de datos
+                boolean isValid = jwtUtil.validateToken(token, userEntity.getEmail());
 
-                if (!isValid) {
+                if (!isValid || userEntity.getState() != State.ACTIVATED) {
                     filterChain.doFilter(request, response);
                     return;
                 }
@@ -109,6 +107,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 customUserDetails.getAuthorities()
                         );
 
+                authToken.setDetails(
+                        new WebAuthenticationDetailsSource().buildDetails(request)
+                );
+
                 // 10. Registrar la autenticación en el contexto de seguridad
                 // A partir de aquí, Spring considera autenticado al usuario
                 SecurityContextHolder.getContext().setAuthentication(authToken);
@@ -119,6 +121,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // no autenticamos al usuario y dejamos continuar.
             // Si la ruta requiere autenticación, SecurityConfig + JwtAuthEntryPoint
             // devolverán automáticamente 401.
+            SecurityContextHolder.clearContext();
         }
 
         // 12. Continuar con la cadena de filtros.
@@ -126,4 +129,3 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 }
-

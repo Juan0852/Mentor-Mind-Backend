@@ -5,8 +5,7 @@ import com.mentormind.backend.dtos.postDto.PostResponseDTO;
 import com.mentormind.backend.dtos.postDto.PostSummaryResponseDTO;
 import com.mentormind.backend.dtos.postDto.UpdatePostRequestDTO;
 import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
-import com.mentormind.backend.entities.PostEntity;
-import com.mentormind.backend.entities.UserEntity;
+import com.mentormind.backend.entities.post.PostEntity;
 
 public final class PostMapper {
 
@@ -37,8 +36,12 @@ public final class PostMapper {
 
         PostEntity post = new PostEntity();
 
+        post.setPostType(dto.getPostType());
         post.setTitle(dto.getTitle());
-        post.setContent(dto.getContent());
+        post.setCategory(dto.getCategory());
+        post.setImageUrl(dto.getImageUrl());
+        post.setPrice(dto.getPrice());
+        post.setDescription(dto.getDescription());
 
         return post;
     }
@@ -55,8 +58,12 @@ public final class PostMapper {
      * - Solo actualiza los campos permitidos.
      *
      * Campos actualizados:
+     * - postType
      * - title
-     * - content
+     * - category
+     * - imageUrl
+     * - price
+     * - description
      *
      * No modifica:
      * - id
@@ -71,8 +78,12 @@ public final class PostMapper {
      */
     public static void updateEntityFromDTO(UpdatePostRequestDTO dto, PostEntity post) {
 
+        post.setPostType(dto.getPostType());
         post.setTitle(dto.getTitle());
-        post.setContent(dto.getContent());
+        post.setCategory(dto.getCategory());
+        post.setImageUrl(dto.getImageUrl());
+        post.setPrice(dto.getPrice());
+        post.setDescription(dto.getDescription());
     }
 
     /**
@@ -89,14 +100,20 @@ public final class PostMapper {
      * @param post entidad obtenida desde la base de datos
      * @return DTO con información completa del post
      */
-    public static PostResponseDTO toPostResponseDTO(PostEntity post) {
+    public static PostResponseDTO toPostResponseDTO(PostEntity post, Long commentCount, Long starCount) {
 
         UserSummaryResponseDTO authorDTO = UserMapper.toUserSummaryResponseDto(post.getAuthor());
 
         return new PostResponseDTO(
                 post.getId(),
+                post.getPostType(),
                 post.getTitle(),
-                post.getContent(),
+                post.getCategory(),
+                post.getImageUrl(),
+                post.getPrice(),
+                post.getDescription(),
+                commentCount,
+                starCount,
                 post.getCreatedAt(),
                 post.getUpdatedAt(),
                 authorDTO
@@ -119,14 +136,21 @@ public final class PostMapper {
      * @param post entidad obtenida desde la base de datos
      * @return DTO resumido para visualización en listas
      */
-    public static PostSummaryResponseDTO toPostSummaryResponseDTO(PostEntity post) {
+    public static PostSummaryResponseDTO toPostSummaryResponseDTO(PostEntity post, Long commentCount, Long starCount) {
 
         return new PostSummaryResponseDTO(
                 post.getId(),
+                post.getPostType(),
                 post.getTitle(),
-                post.getContent(),
+                post.getCategory(),
+                post.getImageUrl(),
+                post.getPrice(),
+                post.getDescription(),
+                commentCount,
+                starCount,
                 post.getCreatedAt(),
                 UserMapper.toUserSummaryResponseDto(post.getAuthor())
         );
     }
+
 }

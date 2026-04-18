@@ -22,6 +22,7 @@ import java.util.List;
  * - username → nombre visible del usuario
  * - email → identificador único para login
  * - password → contraseña en texto plano (se encripta en el Service)
+ * - profileImageUrl → URL de imagen de perfil
  * - rol → tipo de usuario (STUDENT / TEACHER)
  * - programmingLanguages → tecnologías que domina el usuario
 
@@ -44,6 +45,8 @@ public class RegisterUserRequestDTO {
     @NotBlank(message = "Password is required")
     @Size(min = 6, message = "Password must have at least 6 characters")
     private String password;
+
+    private String profileImageUrl;
 
     @NotNull(message = "Role is required")
     private Rol rol;
@@ -77,6 +80,14 @@ public class RegisterUserRequestDTO {
     // Nunca exponer el password fuera del backend
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
+
+    public void setProfileImageUrl(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
     }
 
     public Rol getRol() {

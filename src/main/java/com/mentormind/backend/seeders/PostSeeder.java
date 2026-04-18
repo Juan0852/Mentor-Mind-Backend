@@ -1,8 +1,8 @@
 package com.mentormind.backend.seeders;
 
-import com.mentormind.backend.entities.PostEntity;
-import com.mentormind.backend.entities.UserEntity;
-import com.mentormind.backend.repositories.PostRepository;
+import com.mentormind.backend.entities.post.PostEntity;
+import com.mentormind.backend.entities.user.UserEntity;
+import com.mentormind.backend.repositories.post.PostRepository;
 import com.mentormind.backend.repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;

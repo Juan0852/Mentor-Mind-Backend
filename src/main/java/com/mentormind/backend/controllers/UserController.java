@@ -1,9 +1,14 @@
 package com.mentormind.backend.controllers;
 
 
+import com.mentormind.backend.config.CustomUserDetails;
+import com.mentormind.backend.dtos.messageResponseDTO.ApiMessageResponseDTO;
+import com.mentormind.backend.dtos.userDto.UpdateUserRequestDTO;
+import com.mentormind.backend.dtos.userDto.UserMeResponseDTO;
 import com.mentormind.backend.services.UserService;
-import com.mentormind.backend.services.auth.AuthService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -12,22 +17,41 @@ import org.springframework.web.bind.annotation.*;
 public class UserController { // Nombre corregido a UserController
 
     private final UserService userService;
-    private final AuthService authService;
 
-    // Inyección de ambos servicios en el constructor
-    public UserController(UserService userService, AuthService authService) {
+    public UserController(UserService userService) {
         this.userService = userService;
-        this.authService = authService;
     }
 
+    // ====== CONSULTAR PERFIL PROPIO ======
+    @GetMapping("/me")
+    public ResponseEntity<UserMeResponseDTO> getMe(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-    // ====== ELIMINAR USUARIO  ======
-    @PutMapping("/delete{id}")
-    public ResponseEntity<Void> deactivateUser(@PathVariable Long id) {
+        return ResponseEntity.ok(
+                userService.getMe(userDetails.getId())
+        );
+    }
 
-        userService.softDeleteUser(id);
+    // ====== ACTUALIZAR PERFIL PROPIO ======
+    @PatchMapping("/me")
+    public ResponseEntity<UserMeResponseDTO> updateMe(
+            @Valid @RequestBody UpdateUserRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(
+                userService.updateUser(userDetails.getId(), request)
+        );
+    }
+
+    // ====== DESACTIVAR CUENTA PROPIA ======
+    @PatchMapping("/me/deactivate")
+    public ResponseEntity<ApiMessageResponseDTO> deactivateMe(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        userService.softDeleteUser(userDetails.getId());
+
+        return ResponseEntity.ok(
+                new ApiMessageResponseDTO("Usuario desactivado correctamente")
+        );
     }
 }
-

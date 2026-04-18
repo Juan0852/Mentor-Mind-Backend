@@ -1,6 +1,8 @@
-package com.mentormind.backend.entities;
+package com.mentormind.backend.entities.user;
 
+import com.mentormind.backend.entities.BaseEntity;
 import com.mentormind.backend.entities.enums.Medal;
+import com.mentormind.backend.entities.post.PostEntity;
 import com.mentormind.backend.entities.enums.Rol;
 import com.mentormind.backend.entities.enums.State;
 import com.mentormind.backend.entities.enums.ProgrammingLanguage;
@@ -27,6 +29,9 @@ public class UserEntity extends BaseEntity {
 
     @Column(nullable = false)
     private String password_hash;
+
+    @Column(name = "profile_image_url")
+    private String profileImageUrl;
 
     @Column(nullable = false)
     private Integer puntuation;
@@ -68,6 +73,7 @@ public class UserEntity extends BaseEntity {
     public UserEntity(String username,
                       String email,
                       String password_hash,
+                      String profileImageUrl,
                       Integer puntuation,
                       Medal medal,
                       Rol rol,
@@ -76,6 +82,7 @@ public class UserEntity extends BaseEntity {
         this.username = username;
         this.email = email;
         this.password_hash = password_hash;
+        this.profileImageUrl = profileImageUrl;
         this.puntuation = puntuation;
         this.medal = medal;
         this.rol = rol;
@@ -111,6 +118,14 @@ public class UserEntity extends BaseEntity {
 
     public void setPassword_hash(String password_hash) {
         this.password_hash = password_hash;
+    }
+
+    public String getProfileImageUrl() {
+        return profileImageUrl;
+    }
+
+    public void setProfileImageUrl(String profileImageUrl) {
+        this.profileImageUrl = profileImageUrl;
     }
 
     public Integer getPuntuation() {

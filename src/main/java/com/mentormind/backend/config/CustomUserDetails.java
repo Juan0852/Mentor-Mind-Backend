@@ -1,6 +1,6 @@
 package com.mentormind.backend.config;
 
-import com.mentormind.backend.entities.UserEntity;
+import com.mentormind.backend.entities.user.UserEntity;
 import com.mentormind.backend.entities.enums.State;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

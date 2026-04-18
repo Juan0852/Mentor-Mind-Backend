@@ -1,5 +1,12 @@
 package com.mentormind.backend.exceptions;
 
+/**
+ * Excepcion para recursos no encontrados.
+ *
+ * Se utiliza cuando una entidad no existe, ya fue desactivada o no debe ser
+ * visible para la operacion actual. El GlobalExceptionHandler la traduce a HTTP
+ * 404.
+ */
 public class NotFoundException extends RuntimeException {
 
     public NotFoundException(String message) {

@@ -1,7 +1,7 @@
 package com.mentormind.backend.repositories;
 
 import com.mentormind.backend.entities.enums.State;
-import com.mentormind.backend.entities.UserEntity;
+import com.mentormind.backend.entities.user.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
