@@ -1,24 +1,10 @@
 # Diseño del Backend - MentorMind
 
-Documento de diseño del backend basado en el código real del proyecto ubicado en `src/main/java/com/mentormind/backend`.
+Documento de diseño del backend basado en el código del proyecto `src/main/java/com/mentormind/backend`.
 
-## Alcance y criterio de modelado
+---
 
-- Los diagramas se han construido a partir de entidades JPA, controladores, servicios, repositorios, mappers y DTOs existentes.
-- Cuando una pieza aparece en el código pero no está expuesta por un caso de uso completo, se marca como `pendiente` o `modelo propuesto`.
-- Los diagramas de secuencia reflejan el flujo real entre `Controller -> Service -> Repository -> Entity/DB`.
-- Para no volver ilegible el diagrama de clases, se muestran los DTOs principales y las relaciones relevantes.
-
-## 1. Diagrama de clases
-
-Para mejorar la legibilidad, el diagrama de clases se presenta por capas. En vez de concentrar todo en un único diagrama con demasiadas relaciones cruzadas, se separan:
-
-- modelo de dominio (`entities`)
-- contratos de entrada/salida (`DTOs`)
-- lógica de aplicación (`services`, `repositories`, `mappers`)
-- capa de exposición (`controllers`)
-
-### 1.1 Entidades del dominio
+## 1. Diagrama de clases — Entidades del dominio
 
 ```mermaid
 classDiagram
@@ -33,13 +19,16 @@ class UserEntity {
   -id: Long
   -username: String
   -email: String
-  -password_hash: String
+  -passwordHash: String
   -profileImageUrl: String
+  -description: String
   -puntuation: Integer
   -medal: Medal
   -rol: Rol
   -state: State
   -programmingLanguages: List~ProgrammingLanguage~
+  +posts: List~PostEntity~
+  +friends: List~FriendshipEntity~
 }
 
 class FriendshipEntity {
@@ -58,6 +47,7 @@ class PostEntity {
   -imageUrl: String
   -postType: PostType
   -price: BigDecimal
+  -course: CourseEntity
   -state: State
 }
 
@@ -82,12 +72,75 @@ class PostReportEntity {
   -details: String
 }
 
+class CourseEntity {
+  -id: Long
+  -teacher: UserEntity
+  -title: String
+  -description: String
+  -imageUrl: String
+  -price: BigDecimal
+  -maxParticipants: Integer
+  -state: State
+  -classes: List~CourseClassEntity~
+}
+
+class CourseClassEntity {
+  -id: Long
+  -course: CourseEntity
+  -title: String
+  -runDay: DayOfWeek
+  -startTime: LocalTime
+  -endTime: LocalTime
+  -classType: CourseClassType
+  -orderIndex: Integer
+  -description: String
+}
+
+class CourseEnrollmentEntity {
+  -id: Long
+  -course: CourseEntity
+  -student: UserEntity
+  -status: CourseEnrollmentStatus
+}
+
+class CourseMessageEntity {
+  -id: Long
+  -course: CourseEntity
+  -author: UserEntity
+  -content: String
+  -isPinned: Boolean
+  -state: CourseMessageState
+}
+
+class NotificationEntity {
+  -id: Long
+  -user: UserEntity
+  -type: NotificationType
+  -title: String
+  -message: String
+  -isRead: Boolean
+  -referenceId: Long
+}
+
+class UserMedalEntity {
+  -id: Long
+  -user: UserEntity
+  -medalCondition: MedalCondition
+  -awardedAt: LocalDateTime
+}
+
 BaseEntity <|-- UserEntity
 BaseEntity <|-- FriendshipEntity
 BaseEntity <|-- PostEntity
 BaseEntity <|-- CommentEntity
 BaseEntity <|-- PostStarEntity
 BaseEntity <|-- PostReportEntity
+BaseEntity <|-- CourseEntity
+BaseEntity <|-- CourseClassEntity
+BaseEntity <|-- CourseEnrollmentEntity
+BaseEntity <|-- CourseMessageEntity
+BaseEntity <|-- NotificationEntity
+BaseEntity <|-- UserMedalEntity
 
 UserEntity "1" --> "0..*" PostEntity : author
 UserEntity "1" --> "0..*" FriendshipEntity : requester
@@ -95,12 +148,23 @@ UserEntity "1" --> "0..*" FriendshipEntity : addressee
 UserEntity "1" --> "0..*" CommentEntity : author
 UserEntity "1" --> "0..*" PostStarEntity : user
 UserEntity "1" --> "0..*" PostReportEntity : reporter
+UserEntity "1" --> "0..*" CourseEntity : teacher
+UserEntity "1" --> "0..*" CourseEnrollmentEntity : student
+UserEntity "1" --> "0..*" CourseMessageEntity : author
+UserEntity "1" --> "0..*" NotificationEntity : user
+UserEntity "1" --> "0..*" UserMedalEntity : user
+PostEntity "0..1" --> "1" CourseEntity : course
 PostEntity "1" --> "0..*" CommentEntity : comments
 PostEntity "1" --> "0..*" PostStarEntity : stars
 PostEntity "1" --> "0..*" PostReportEntity : reports
+CourseEntity "1" --> "0..*" CourseClassEntity : classes
+CourseEntity "1" --> "0..*" CourseEnrollmentEntity : enrollments
+CourseEntity "1" --> "0..*" CourseMessageEntity : messages
 ```
 
-### 1.2 DTOs principales
+---
+
+## 2. Diagrama de clases — DTOs
 
 ```mermaid
 classDiagram
@@ -137,6 +201,7 @@ class LoginUserResponseDTO {
 class UpdateUserRequestDTO {
   +username: String
   +profileImageUrl: String
+  +description: String
 }
 
 class UserMeResponseDTO {
@@ -144,17 +209,34 @@ class UserMeResponseDTO {
   +username: String
   +email: String
   +profileImageUrl: String
-  +puntuation: Integer
+  +description: String
   +rol: Rol
-  +medal: Medal
   +programmingLanguages: List~ProgrammingLanguage~
+  +puntuation: Integer
+  +medal: Medal
+  +nextRankPoints: Integer
+  +progressToNextRank: Double
+  +state: State
+}
+
+class UserProfileResponseDTO {
+  +id: Long
+  +username: String
+  +profileImageUrl: String
+  +description: String
+  +rol: Rol
+  +programmingLanguages: List~ProgrammingLanguage~
+  +puntuation: Integer
+  +medal: Medal
+  +nextRankPoints: Integer
+  +progressToNextRank: Double
 }
 
 class UserSummaryResponseDTO {
   +id: Long
   +username: String
   +profileImageUrl: String
-  +rol: Rol
+  +medal: Medal
 }
 
 class CreatePostRequestDTO {
@@ -188,6 +270,7 @@ class PostResponseDTO {
   +createdAt: LocalDateTime
   +updatedAt: LocalDateTime
   +author: UserSummaryResponseDTO
+  +course: CourseSummaryResponseDTO
 }
 
 class PostSummaryResponseDTO {
@@ -202,6 +285,7 @@ class PostSummaryResponseDTO {
   +starCount: Long
   +createdAt: LocalDateTime
   +author: UserSummaryResponseDTO
+  +course: CourseSummaryResponseDTO
 }
 
 class CreateCommentRequestDTO {
@@ -239,33 +323,161 @@ class FriendshipResponseDTO {
   +updatedAt: LocalDateTime
 }
 
+class FriendListResponseDTO {
+  +id: Long
+  +username: String
+  +profileImageUrl: String
+  +medal: Medal
+}
+
+class CreateCourseRequestDTO {
+  +title: String
+  +description: String
+  +imageUrl: String
+  +price: BigDecimal
+  +maxParticipants: Integer
+  +classes: List~CourseClassRequestDTO~
+}
+
+class CourseClassRequestDTO {
+  +title: String
+  +runDay: DayOfWeek
+  +startTime: LocalTime
+  +endTime: LocalTime
+  +classType: CourseClassType
+  +orderIndex: Integer
+  +description: String
+}
+
+class UpdateCourseRequestDTO {
+  +title: String
+  +description: String
+  +imageUrl: String
+  +price: BigDecimal
+  +maxParticipants: Integer
+  +classes: List~CourseClassRequestDTO~
+}
+
+class CourseResponseDTO {
+  +id: Long
+  +teacher: UserSummaryResponseDTO
+  +title: String
+  +description: String
+  +imageUrl: String
+  +price: BigDecimal
+  +maxParticipants: Integer
+  +enrollmentCount: Long
+  +state: State
+  +nextClassStart: LocalDateTime
+  +nextClassTitle: String
+  +classes: List~CourseClassResponseDTO~
+  +createdAt: LocalDateTime
+  +updatedAt: LocalDateTime
+}
+
+class CourseSummaryResponseDTO {
+  +id: Long
+  +title: String
+  +imageUrl: String
+  +price: BigDecimal
+  +nextClassStart: LocalDateTime
+  +nextClassTitle: String
+  +teacher: UserSummaryResponseDTO
+  +enrollmentCount: Long
+}
+
+class CourseClassResponseDTO {
+  +id: Long
+  +title: String
+  +runDay: DayOfWeek
+  +startTime: LocalTime
+  +endTime: LocalTime
+  +classType: CourseClassType
+  +orderIndex: Integer
+  +description: String
+}
+
+class CourseEnrollmentResponseDTO {
+  +id: Long
+  +student: UserSummaryResponseDTO
+  +course: CourseSummaryResponseDTO
+  +status: CourseEnrollmentStatus
+  +enrolledAt: LocalDateTime
+}
+
+class CreateCourseMessageRequestDTO {
+  +content: String
+}
+
+class CourseMessageResponseDTO {
+  +id: Long
+  +courseId: Long
+  +author: UserSummaryResponseDTO
+  +content: String
+  +isPinned: Boolean
+  +createdAt: LocalDateTime
+  +updatedAt: LocalDateTime
+}
+
+class NotificationResponseDTO {
+  +id: Long
+  +type: NotificationType
+  +title: String
+  +message: String
+  +isRead: Boolean
+  +referenceId: Long
+  +createdAt: LocalDateTime
+}
+
+class NotificationsSummaryDTO {
+  +unreadCount: Long
+  +notifications: List~NotificationResponseDTO~
+}
+
+class UserMedalResponseDTO {
+  +condition: String
+  +name: String
+  +description: String
+  +tier: Medal
+  +awardedAt: LocalDateTime
+}
+
+class MedalProgressResponseDTO {
+  +earnedMedals: List~UserMedalResponseDTO~
+  +pendingMedals: List~MedalPendingDTO~
+}
+
+class MedalPendingDTO {
+  +condition: String
+  +name: String
+  +description: String
+  +tier: Medal
+  +progress: Double
+}
+
 class ApiMessageResponseDTO {
   +message: String
 }
 
-class HealthResponseDTO {
-  +status: HealthStatus
-  +timestamp: LocalDateTime
-  +modules: List~ModuleHealthResponseDTO~
-}
-
-class ModuleHealthResponseDTO {
-  +module: HealthModule
-  +status: HealthStatus
-  +message: String
-  +timestamp: LocalDateTime
-}
-
-LoginUserResponseDTO --> UserSummaryResponseDTO
 PostResponseDTO --> UserSummaryResponseDTO
+PostResponseDTO --> CourseSummaryResponseDTO
 PostSummaryResponseDTO --> UserSummaryResponseDTO
+PostSummaryResponseDTO --> CourseSummaryResponseDTO
 CommentResponseDTO --> UserSummaryResponseDTO
 PostReportResponseDTO --> UserSummaryResponseDTO
 FriendshipResponseDTO --> UserSummaryResponseDTO
-HealthResponseDTO --> ModuleHealthResponseDTO
+CourseResponseDTO --> UserSummaryResponseDTO
+CourseResponseDTO --> CourseClassResponseDTO
+CourseSummaryResponseDTO --> UserSummaryResponseDTO
+CourseEnrollmentResponseDTO --> UserSummaryResponseDTO
+CourseEnrollmentResponseDTO --> CourseSummaryResponseDTO
+CourseMessageResponseDTO --> UserSummaryResponseDTO
+CreateCourseRequestDTO --> CourseClassRequestDTO
 ```
 
-### 1.3 Servicios de aplicacion
+---
+
+## 3. Diagrama de clases — Servicios
 
 ```mermaid
 classDiagram
@@ -278,6 +490,7 @@ class AuthService {
 class UserService {
   +softDeleteUser(userId)
   +getMe(id) UserMeResponseDTO
+  +getUserProfile(id) UserProfileResponseDTO
   +updateUser(id, request) UserMeResponseDTO
 }
 
@@ -295,6 +508,7 @@ class PostService {
   +createPost(dto, userId)
   +updatePost(dto, postId, editorUserId)
   +addComment(dto, postId, userId)
+  +getCommentsByPostId(postId, pageable)
   +addStar(postId, userId)
   +reportPost(dto, postId, reporterId)
   +softDelete(postId, userId)
@@ -309,6 +523,9 @@ class FriendshipService {
   +deleteFriendship(friendshipId, authenticatedUserId)
   +findMyFriends(authenticatedUserId)
   +findMyPendingRequests(authenticatedUserId)
+  +getMyFriends(authenticatedUserId)
+  +getFriendsOfUser(userId)
+  +getMutualFriends(authenticatedUserId, otherUserId)
 }
 
 class UserProgressService {
@@ -318,6 +535,43 @@ class UserProgressService {
   +rewardCoursePurchase(studentId, teacherId)
   +updatePuntuation(userId, puntuation)
   +resolveMedal(puntuation) Medal
+  +getNextRankThreshold(medal) Integer
+  +getProgressToNextRank(puntuation, medal) Double
+}
+
+class CourseService {
+  +getCourseCatalog(pageable)
+  +getCourseById(courseId)
+  +createCourse(dto, teacherId)
+  +updateCourse(dto, courseId, teacherId)
+  +softDeleteCourse(courseId, teacherId)
+  +enrollInCourse(courseId, studentId)
+  +cancelEnrollment(courseId, studentId)
+  +getCoursesByTeacher(teacherId)
+  +getMyEnrollments(studentId)
+  +isUserEnrolled(courseId, userId)
+}
+
+class CourseMessageService {
+  +getMessagesByCourse(courseId, userId, pageable)
+  +sendMessage(courseId, authorId, dto)
+  +deleteMessage(courseId, messageId, userId)
+  +togglePinMessage(courseId, messageId, userId)
+  +getPinnedMessages(courseId, userId)
+}
+
+class NotificationService {
+  +createNotification(userId, type, title, message, referenceId)
+  +getNotifications(userId, pageable)
+  +getUnreadCount(userId)
+  +markAsRead(notificationId, userId)
+  +markAllAsRead(userId)
+}
+
+class MedalService {
+  +checkAndAwardMedals(userId)
+  +getMyMedals(userId)
+  +getMedalProgress(userId)
 }
 
 class HealthService {
@@ -326,21 +580,27 @@ class HealthService {
 }
 
 AuthService --> UserProgressService
+AuthService --> NotificationService
 PostService --> UserProgressService
+PostService --> NotificationService
+PostService --> MedalService
 FriendshipService --> UserProgressService
-AdminUserService --> UserProgressService
+FriendshipService --> NotificationService
+FriendshipService --> MedalService
+CourseService --> NotificationService
+CourseService --> MedalService
+CourseMessageService --> NotificationService
+UserService --> UserProgressService
 ```
 
-### 1.4 Repositorios, mappers y utilidades de soporte
+---
+
+## 4. Diagrama de clases — Repositorios y mappers
 
 ```mermaid
 classDiagram
 
-class JwtUtil {
-  +generateToken(email) String
-  +extractEmail(token) String
-  +validateToken(token, email) boolean
-}
+class JwtUtil
 
 class UserRepository
 class FriendshipRepository
@@ -348,6 +608,12 @@ class PostRepository
 class CommentRepository
 class PostStarRepository
 class PostReportRepository
+class CourseRepository
+class CourseClassRepository
+class CourseEnrollmentRepository
+class CourseMessageRepository
+class NotificationRepository
+class UserMedalRepository
 
 class AuthMapper
 class UserMapper
@@ -355,23 +621,22 @@ class PostMapper
 class CommentMapper
 class PostReportMapper
 class FriendshipMapper
-
-class AuthService
-class UserService
-class AdminUserService
-class PostService
-class FriendshipService
-class HealthService
-class UserProgressService
+class CourseMapper
+class CourseClassMapper
+class CourseEnrollmentMapper
+class CourseMessageMapper
+class NotificationMapper
+class MedalMapper
 
 AuthService --> UserRepository
+AuthService --> AuthMapper
 AuthService --> PasswordEncoder
 AuthService --> JwtUtil
-AuthService --> AuthMapper
 
 UserService --> UserRepository
 UserService --> PostService
 UserService --> UserMapper
+UserService --> UserProgressService
 
 AdminUserService --> UserRepository
 
@@ -380,13 +645,43 @@ PostService --> UserRepository
 PostService --> CommentRepository
 PostService --> PostStarRepository
 PostService --> PostReportRepository
+PostService --> CourseRepository
+PostService --> CourseEnrollmentRepository
 PostService --> PostMapper
 PostService --> CommentMapper
 PostService --> PostReportMapper
+PostService --> CourseMapper
 
 FriendshipService --> FriendshipRepository
 FriendshipService --> UserRepository
 FriendshipService --> FriendshipMapper
+
+CourseService --> CourseRepository
+CourseService --> CourseClassRepository
+CourseService --> CourseEnrollmentRepository
+CourseService --> UserRepository
+CourseService --> PostRepository
+CourseService --> CourseMapper
+CourseService --> CourseClassMapper
+CourseService --> CourseEnrollmentMapper
+
+CourseMessageService --> CourseMessageRepository
+CourseMessageService --> CourseRepository
+CourseMessageService --> CourseEnrollmentRepository
+CourseMessageService --> UserRepository
+CourseMessageService --> CourseMessageMapper
+
+NotificationService --> NotificationRepository
+NotificationService --> UserRepository
+NotificationService --> NotificationMapper
+
+MedalService --> UserMedalRepository
+MedalService --> UserRepository
+MedalService --> PostRepository
+MedalService --> PostStarRepository
+MedalService --> FriendshipRepository
+MedalService --> CourseRepository
+MedalService --> CourseEnrollmentRepository
 
 HealthService --> UserRepository
 HealthService --> FriendshipRepository
@@ -394,608 +689,465 @@ HealthService --> PostRepository
 HealthService --> CommentRepository
 HealthService --> PostStarRepository
 HealthService --> PostReportRepository
-
-UserProgressService --> UserRepository
 ```
 
-### 1.5 Controllers y nombres de servicios asociados
+---
+
+## 5. Diagrama de clases — Controllers
 
 ```mermaid
 flowchart LR
-    AuthController["AuthController"] --> AuthService["AuthService"]
-    UserController["UserController"] --> UserService["UserService"]
-    AdminUserController["AdminUserController"] --> AdminUserService["AdminUserService"]
-    PostController["PostController"] --> PostService["PostService"]
-    FriendshipController["FriendshipController"] --> FriendshipService["FriendshipService"]
-    HealthController["HealthController"] --> HealthService["HealthService"]
+    AuthController["AuthController\n/auth"] --> AuthService
+    UserController["UserController\n/users"] --> UserService
+    UserController --> MedalService
+    AdminUserController["AdminUserController\n/users/admin"] --> AdminUserService
+    PostController["PostController\n/posts"] --> PostService
+    FriendshipController["FriendshipController\n/friendships"] --> FriendshipService
+    CourseController["CourseController\n/courses"] --> CourseService
+    CourseMessageController["CourseMessageController\n/courses/{id}/messages"] --> CourseMessageService
+    NotificationController["NotificationController\n/notifications"] --> NotificationService
+    HealthController["HealthController\n/health"] --> HealthService
 ```
 
-### Observaciones sobre los diagramas de clases
+---
 
-- `UserEntity`, `PostEntity`, `FriendshipEntity`, `CommentEntity`, `PostStarEntity` y `PostReportEntity` son entidades persistentes reales.
-- Los `ResponseDTO` siguen una línea inmutable en gran parte del proyecto; los `RequestDTO` son mutables con constructor vacío y setters.
-- `rewardCoursePurchase()` existe en `UserProgressService`, pero no hay todavía un flujo REST implementado de compra de curso en este backend. Por tanto, se considera una capacidad preparada pero `pendiente de caso de uso`.
-- Los `controllers` se representan solo con el nombre del servicio principal al que delegan, para evitar un grafo excesivamente cargado y poco util para lectura academica.
-
-## 2. Diagramas de secuencia
-
-### 2.1 Registro de usuario
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Cliente
-    participant AuthController
-    participant AuthService
-    participant PasswordEncoder
-    participant AuthMapper
-    participant UserProgressService
-    participant UserRepository
-    participant JwtUtil
-    participant DB
-
-    Cliente->>AuthController: POST /auth/register (RegisterUserRequestDTO)
-    AuthController->>AuthService: registerAndLogin(dto)
-    AuthService->>PasswordEncoder: encode(dto.password)
-    PasswordEncoder-->>AuthService: passwordHash
-    AuthService->>AuthMapper: toEntity(dto, passwordHash)
-    AuthMapper-->>AuthService: UserEntity
-    AuthService->>UserProgressService: initializeProgress(user)
-    UserProgressService-->>AuthService: user con puntuation y medal inicial
-    AuthService->>UserRepository: save(user)
-    UserRepository->>DB: INSERT users + user_programming_languages
-    DB-->>UserRepository: user persistido
-    UserRepository-->>AuthService: savedUser
-    AuthService->>JwtUtil: generateToken(savedUser.email)
-    JwtUtil-->>AuthService: token
-    AuthService->>AuthMapper: toResponseDTO(savedUser, token)
-    AuthMapper-->>AuthService: RegisterUserResponseDTO
-    AuthService-->>AuthController: RegisterUserResponseDTO
-    AuthController-->>Cliente: 201 Created + token + datos usuario
-```
-
-### 2.2 Login de usuario
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Cliente
-    participant AuthController
-    participant AuthService
-    participant UserRepository
-    participant DB
-    participant PasswordEncoder
-    participant JwtUtil
-    participant AuthMapper
-
-    Cliente->>AuthController: POST /auth/login (LoginUserRequestDTO)
-    AuthController->>AuthService: login(dto)
-    AuthService->>UserRepository: findByEmail(dto.email)
-    UserRepository->>DB: SELECT user by email
-    DB-->>UserRepository: UserEntity / vacio
-    UserRepository-->>AuthService: UserEntity
-    AuthService->>AuthService: validar state == ACTIVATED
-    AuthService->>PasswordEncoder: matches(dto.password, user.password_hash)
-    PasswordEncoder-->>AuthService: true/false
-    AuthService->>JwtUtil: generateToken(user.email)
-    JwtUtil-->>AuthService: token
-    AuthService->>AuthMapper: toLoginResponseDTO(user, token)
-    AuthMapper-->>AuthService: LoginUserResponseDTO
-    AuthService-->>AuthController: LoginUserResponseDTO
-    AuthController-->>Cliente: 200 OK + token + user summary
-```
-
-### 2.3 Creación de post
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Cliente
-    participant PostController
-    participant PostService
-    participant UserRepository
-    participant PostMapper
-    participant PostRepository
-    participant UserProgressService
-    participant DB
-
-    Cliente->>PostController: POST /posts (CreatePostRequestDTO, JWT)
-    PostController->>PostService: createPost(dto, authenticatedUserId)
-    PostService->>UserRepository: findById(userId)
-    UserRepository->>DB: SELECT user by id
-    DB-->>UserRepository: UserEntity
-    UserRepository-->>PostService: author
-    PostService->>PostService: validar usuario activo
-    PostService->>PostService: validar postType, price y rol
-    PostService->>PostMapper: toEntity(dto)
-    PostMapper-->>PostService: PostEntity
-    PostService->>PostService: setAuthor(author), setState(ACTIVATED)
-    PostService->>PostRepository: save(post)
-    PostRepository->>DB: INSERT post
-    DB-->>PostRepository: post persistido
-    PostRepository-->>PostService: post
-    PostService->>UserProgressService: rewardPostCreation(author.id)
-    UserProgressService->>UserRepository: findById(author.id)
-    UserRepository->>DB: SELECT user by id
-    DB-->>UserRepository: UserEntity
-    UserRepository-->>UserProgressService: user
-    UserProgressService->>DB: UPDATE users SET puntuation, medal
-    PostService->>PostService: toPostResponseDTO(post)
-    PostService-->>PostController: PostResponseDTO
-    PostController-->>Cliente: 201 Created + post detallado
-```
-
-### 2.4 Dar star a un post
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Cliente
-    participant PostController
-    participant PostService
-    participant PostRepository
-    participant UserRepository
-    participant PostStarRepository
-    participant DB
-
-    Cliente->>PostController: POST /posts/{id}/stars (JWT)
-    PostController->>PostService: addStar(postId, userId)
-    PostService->>PostRepository: findByIdAndState(postId, ACTIVATED)
-    PostRepository->>DB: SELECT active post
-    DB-->>PostRepository: PostEntity
-    PostRepository-->>PostService: PostEntity
-    PostService->>UserRepository: findById(userId)
-    UserRepository->>DB: SELECT user by id
-    DB-->>UserRepository: UserEntity
-    UserRepository-->>PostService: UserEntity
-    PostService->>PostService: validar usuario activo
-    PostService->>PostStarRepository: existsByPostIdAndUserId(postId, userId)
-    PostStarRepository->>DB: SELECT exists star
-    DB-->>PostStarRepository: true/false
-    alt ya existe star
-        PostStarRepository-->>PostService: true
-        PostService-->>PostController: void
-        PostController-->>Cliente: 200 OK + ApiMessageResponseDTO
-    else no existe star
-        PostStarRepository-->>PostService: false
-        PostService->>PostStarRepository: save(PostStarEntity)
-        PostStarRepository->>DB: INSERT post_stars
-        DB-->>PostStarRepository: star persistida
-        PostStarRepository-->>PostService: PostStarEntity
-        PostService-->>PostController: void
-        PostController-->>Cliente: 200 OK + ApiMessageResponseDTO
-    end
-```
-
-### 2.5 Envío de solicitud de amistad
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Cliente
-    participant FriendshipController
-    participant FriendshipService
-    participant UserRepository
-    participant FriendshipRepository
-    participant FriendshipMapper
-    participant DB
-
-    Cliente->>FriendshipController: POST /friendships/{userId} (JWT)
-    FriendshipController->>FriendshipService: sendFriendRequest(requesterId, addresseeId)
-    FriendshipService->>FriendshipService: validar requesterId != addresseeId
-    FriendshipService->>UserRepository: findById(requesterId)
-    UserRepository->>DB: SELECT requester
-    DB-->>UserRepository: UserEntity
-    UserRepository-->>FriendshipService: requester
-    FriendshipService->>UserRepository: findById(addresseeId)
-    UserRepository->>DB: SELECT addressee
-    DB-->>UserRepository: UserEntity
-    UserRepository-->>FriendshipService: addressee
-    FriendshipService->>FriendshipService: validar ambos usuarios activos
-    FriendshipService->>FriendshipRepository: findBetweenUsers(requesterId, addresseeId)
-    FriendshipRepository->>DB: SELECT friendship between users
-    DB-->>FriendshipRepository: vacio / existente
-    FriendshipRepository-->>FriendshipService: resultado
-    FriendshipService->>FriendshipRepository: save(FriendshipEntity PENDING)
-    FriendshipRepository->>DB: INSERT friendships
-    DB-->>FriendshipRepository: amistad persistida
-    FriendshipRepository-->>FriendshipService: FriendshipEntity
-    FriendshipService->>FriendshipMapper: toFriendshipResponseDTO(entity)
-    FriendshipMapper-->>FriendshipService: FriendshipResponseDTO
-    FriendshipService-->>FriendshipController: FriendshipResponseDTO
-    FriendshipController-->>Cliente: 201 Created + solicitud PENDING
-```
-
-### 2.6 Aceptación de solicitud de amistad
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Cliente
-    participant FriendshipController
-    participant FriendshipService
-    participant FriendshipRepository
-    participant UserProgressService
-    participant UserRepository
-    participant FriendshipMapper
-    participant DB
-
-    Cliente->>FriendshipController: PATCH /friendships/{id}/accept (JWT)
-    FriendshipController->>FriendshipService: acceptFriendRequest(friendshipId, authenticatedUserId)
-    FriendshipService->>FriendshipRepository: findById(friendshipId)
-    FriendshipRepository->>DB: SELECT friendship by id
-    DB-->>FriendshipRepository: FriendshipEntity
-    FriendshipRepository-->>FriendshipService: FriendshipEntity
-    FriendshipService->>FriendshipService: validar addressee == authenticatedUserId
-    FriendshipService->>FriendshipService: validar status == PENDING
-    FriendshipService->>FriendshipService: validar requester/addressee activos
-    FriendshipService->>FriendshipService: setStatus(ACCEPTED)
-    FriendshipService->>UserProgressService: rewardAcceptedFriendship(requesterId, addresseeId)
-    UserProgressService->>UserRepository: findById(requesterId)
-    UserRepository->>DB: SELECT requester
-    DB-->>UserRepository: UserEntity
-    UserRepository-->>UserProgressService: requester
-    UserProgressService->>DB: UPDATE users SET puntuation, medal
-    UserProgressService->>UserRepository: findById(addresseeId)
-    UserRepository->>DB: SELECT addressee
-    DB-->>UserRepository: UserEntity
-    UserRepository-->>UserProgressService: addressee
-    UserProgressService->>DB: UPDATE users SET puntuation, medal
-    FriendshipService->>FriendshipMapper: toFriendshipResponseDTO(friendship)
-    FriendshipMapper-->>FriendshipService: FriendshipResponseDTO
-    FriendshipService-->>FriendshipController: FriendshipResponseDTO
-    FriendshipController-->>Cliente: 200 OK + solicitud ACCEPTED
-```
-
-## 3. Diagrama Entidad-Relación (E/R)
-
-Diagrama conceptual basado en las entidades reales del backend:
+## 6. Diagrama Entidad-Relación (E/R)
 
 ```mermaid
 erDiagram
-    USER ||--o{ POST : crea
-    USER ||--o{ COMMENT : escribe
-    POST ||--o{ COMMENT : recibe
-    USER ||--o{ POST_STAR : da
-    POST ||--o{ POST_STAR : recibe
-    USER ||--o{ POST_REPORT : reporta
-    POST ||--o{ POST_REPORT : recibe
-    USER ||--o{ FRIENDSHIP : requester
-    USER ||--o{ FRIENDSHIP : addressee
-    USER ||--o{ USER_PROGRAMMING_LANGUAGE : tiene
+    USERS ||--o{ POSTS : crea
+    USERS ||--o{ COMMENTS : escribe
+    USERS ||--o{ POST_STARS : da
+    USERS ||--o{ POST_REPORTS : reporta
+    USERS ||--o{ FRIENDSHIPS : requester
+    USERS ||--o{ FRIENDSHIPS : addressee
+    USERS ||--o{ COURSES : enseña
+    USERS ||--o{ COURSE_ENROLLMENTS : inscrito
+    USERS ||--o{ COURSE_MESSAGES : envia
+    USERS ||--o{ NOTIFICATIONS : recibe
+    USERS ||--o{ USER_MEDALS : obtiene
+    USERS ||--o{ USER_PROGRAMMING_LANGUAGES : tiene
+    POSTS ||--o{ COMMENTS : recibe
+    POSTS ||--o{ POST_STARS : recibe
+    POSTS ||--o{ POST_REPORTS : recibe
+    POSTS }o--o| COURSES : anuncia
+    COURSES ||--o{ COURSE_CLASSES : tiene
+    COURSES ||--o{ COURSE_ENROLLMENTS : inscribe
+    COURSES ||--o{ COURSE_MESSAGES : contiene
 
-    USER {
-        long id
-        string username
-        string email
-        string password_hash
-        string profile_image_url
-        int puntuation
-        string medal
-        string rol
-        string state
-        datetime created_at
-        datetime updated_at
-        datetime deleted_at
-    }
-
-    POST {
-        long id
-        long author_id
-        string title
-        string category
-        text description
-        string image_url
-        string post_type
-        decimal price
-        string state
-        datetime created_at
-        datetime updated_at
-        datetime deleted_at
-    }
-
-    COMMENT {
-        long id
-        long post_id
-        long author_id
-        text content
-        datetime created_at
-        datetime updated_at
-        datetime deleted_at
-    }
-
-    POST_STAR {
-        long id
-        long post_id
-        long user_id
-        datetime created_at
-        datetime updated_at
-        datetime deleted_at
-    }
-
-    POST_REPORT {
-        long id
-        long post_id
-        long reporter_id
-        string reason
-        text details
-        datetime created_at
-        datetime updated_at
-        datetime deleted_at
-    }
-
-    FRIENDSHIP {
-        long id
-        long requester_id
-        long addressee_id
-        string status
-        datetime created_at
-        datetime updated_at
-        datetime deleted_at
-    }
-
-    USER_PROGRAMMING_LANGUAGE {
-        long user_id
-        string language
-    }
-```
-
-### Observaciones del E/R
-
-- `USER_PROGRAMMING_LANGUAGE` no es una entidad Java separada, pero sí existe como tabla de apoyo real por el uso de `@ElementCollection`.
-- `POST_STAR` y `POST_REPORT` son entidades intermedias con restricciones de unicidad por usuario/post.
-- `FRIENDSHIP` modela tanto solicitudes pendientes como amistades aceptadas o rechazadas a través del atributo `status`.
-
-## 4. Diagrama relacional
-
-Modelo relacional resultante a partir de las entidades JPA reales:
-
-```mermaid
-erDiagram
     USERS {
-        BIGINT id PK
-        VARCHAR username
-        VARCHAR email UK
-        VARCHAR password_hash
-        VARCHAR profile_image_url
-        INTEGER puntuation
-        VARCHAR medal
-        VARCHAR rol
-        VARCHAR state
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
-        TIMESTAMP deleted_at
-    }
-
-    USER_PROGRAMMING_LANGUAGES {
-        BIGINT user_id FK
-        VARCHAR language
+        bigint id PK
+        varchar username
+        varchar email UK
+        varchar password_hash
+        varchar profile_image_url
+        text description
+        integer puntuation
+        varchar medal
+        varchar rol
+        varchar state
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     POSTS {
-        BIGINT id PK
-        BIGINT author_id FK
-        VARCHAR title
-        VARCHAR category
-        TEXT description
-        VARCHAR image_url
-        VARCHAR post_type
-        DECIMAL price
-        VARCHAR state
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
-        TIMESTAMP deleted_at
+        bigint id PK
+        bigint author_id FK
+        varchar title
+        varchar category
+        text description
+        varchar image_url
+        varchar post_type
+        decimal price
+        bigint course_id FK
+        varchar state
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     COMMENTS {
-        BIGINT id PK
-        BIGINT post_id FK
-        BIGINT author_id FK
-        TEXT content
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
-        TIMESTAMP deleted_at
+        bigint id PK
+        bigint post_id FK
+        bigint author_id FK
+        text content
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     POST_STARS {
-        BIGINT id PK
-        BIGINT post_id FK
-        BIGINT user_id FK
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
-        TIMESTAMP deleted_at
+        bigint id PK
+        bigint post_id FK
+        bigint user_id FK
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     POST_REPORTS {
-        BIGINT id PK
-        BIGINT post_id FK
-        BIGINT reporter_id FK
-        VARCHAR reason
-        TEXT details
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
-        TIMESTAMP deleted_at
+        bigint id PK
+        bigint post_id FK
+        bigint reporter_id FK
+        varchar reason
+        text details
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
     FRIENDSHIPS {
-        BIGINT id PK
-        BIGINT requester_id FK
-        BIGINT addressee_id FK
-        VARCHAR status
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
-        TIMESTAMP deleted_at
+        bigint id PK
+        bigint requester_id FK
+        bigint addressee_id FK
+        varchar status
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
 
-    USERS ||--o{ USER_PROGRAMMING_LANGUAGES : user_id
-    USERS ||--o{ POSTS : author_id
-    USERS ||--o{ COMMENTS : author_id
-    USERS ||--o{ POST_STARS : user_id
-    USERS ||--o{ POST_REPORTS : reporter_id
-    USERS ||--o{ FRIENDSHIPS : requester_id
-    USERS ||--o{ FRIENDSHIPS : addressee_id
-    POSTS ||--o{ COMMENTS : post_id
-    POSTS ||--o{ POST_STARS : post_id
-    POSTS ||--o{ POST_REPORTS : post_id
+    COURSES {
+        bigint id PK
+        bigint teacher_id FK
+        varchar title
+        text description
+        varchar image_url
+        decimal price
+        integer max_participants
+        varchar state
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    COURSE_CLASSES {
+        bigint id PK
+        bigint course_id FK
+        varchar title
+        varchar run_day
+        time start_time
+        time end_time
+        varchar class_type
+        integer order_index
+        text description
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    COURSE_ENROLLMENTS {
+        bigint id PK
+        bigint course_id FK
+        bigint student_id FK
+        varchar status
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    COURSE_MESSAGES {
+        bigint id PK
+        bigint course_id FK
+        bigint author_id FK
+        text content
+        boolean is_pinned
+        varchar state
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    NOTIFICATIONS {
+        bigint id PK
+        bigint user_id FK
+        varchar type
+        varchar title
+        text message
+        boolean is_read
+        bigint reference_id
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    USER_MEDALS {
+        bigint id PK
+        bigint user_id FK
+        varchar medal_condition
+        timestamp awarded_at
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+
+    USER_PROGRAMMING_LANGUAGES {
+        bigint user_id FK
+        varchar language
+    }
 ```
 
 ### Restricciones y reglas de integridad
 
-#### Tabla `users`
+#### `users`
+- `id` PK. `email` UNIQUE NOT NULL. `username` NOT NULL. `password_hash` NOT NULL. `rol` NOT NULL. `state` NOT NULL. `description` nullable.
 
-- `id` es clave primaria.
-- `email` es `UNIQUE` y `NOT NULL`.
-- `username` es `NOT NULL`.
-- `password_hash` es `NOT NULL`.
-- `rol` es `NOT NULL`.
-- `state` es `NOT NULL`.
+#### `posts`
+- `author_id` FK → `users.id`. `course_id` FK → `courses.id` (nullable, solo para `COURSE_ANNOUNCEMENT`).
+- `category` nullable (obligatorio para `COMMUNITY_POST`, null para `COURSE_ANNOUNCEMENT`).
+- `post_type` NOT NULL. `state` NOT NULL.
 
-#### Tabla `user_programming_languages`
+#### `courses`
+- `teacher_id` FK → `users.id`. `state` NOT NULL. `price` NOT NULL.
 
-- `user_id` es clave foránea hacia `users.id`.
-- `language` es `NOT NULL`.
-- No existe en el código una entidad dedicada; es una tabla derivada de `@ElementCollection`.
+#### `course_classes`
+- `course_id` FK → `courses.id`. `run_day` NOT NULL. `start_time` NOT NULL. `end_time` NOT NULL. `class_type` NOT NULL. `order_index` NOT NULL.
 
-#### Tabla `posts`
+#### `course_enrollments`
+- `course_id` FK → `courses.id`. `student_id` FK → `users.id`. `status` NOT NULL.
+- `UNIQUE(course_id, student_id)`.
 
-- `id` es clave primaria.
-- `author_id` es clave foránea hacia `users.id`.
-- `title` es `NOT NULL`.
-- `category` es `NOT NULL`.
-- `description` es `NOT NULL`.
-- `post_type` es `NOT NULL`.
-- `state` es `NOT NULL`.
-- `price` puede ser `NULL` para publicaciones de comunidad.
+#### `course_messages`
+- `course_id` FK → `courses.id`. `author_id` FK → `users.id`. `content` NOT NULL. `is_pinned` NOT NULL (default false). `state` NOT NULL.
 
-#### Tabla `comments`
+#### `notifications`
+- `user_id` FK → `users.id`. `type` NOT NULL. `title` NOT NULL. `is_read` NOT NULL (default false).
 
-- `id` es clave primaria.
-- `post_id` es clave foránea hacia `posts.id`.
-- `author_id` es clave foránea hacia `users.id`.
-- `content` es `NOT NULL`.
+#### `user_medals`
+- `user_id` FK → `users.id`. `medal_condition` NOT NULL. `awarded_at` NOT NULL.
+- `UNIQUE(user_id, medal_condition)`.
 
-#### Tabla `post_stars`
+#### `post_stars`
+- `UNIQUE(post_id, user_id)`.
 
-- `id` es clave primaria.
-- `post_id` es clave foránea hacia `posts.id`.
-- `user_id` es clave foránea hacia `users.id`.
-- Restricción `UNIQUE(post_id, user_id)` para evitar stars duplicadas.
+#### `post_reports`
+- `UNIQUE(post_id, reporter_id)`.
 
-#### Tabla `post_reports`
+#### `friendships`
+- `UNIQUE(requester_id, addressee_id)`.
 
-- `id` es clave primaria.
-- `post_id` es clave foránea hacia `posts.id`.
-- `reporter_id` es clave foránea hacia `users.id`.
-- `reason` es `NOT NULL`.
-- Restricción `UNIQUE(post_id, reporter_id)` para evitar más de un reporte por usuario sobre el mismo post.
+---
 
-#### Tabla `friendships`
+## 7. Diagramas de secuencia
 
-- `id` es clave primaria.
-- `requester_id` es clave foránea hacia `users.id`.
-- `addressee_id` es clave foránea hacia `users.id`.
-- Restricción `UNIQUE(requester_id, addressee_id)`.
-- La lógica de negocio adicional para evitar solicitudes invertidas duplicadas no está en la restricción SQL, sino en `FriendshipRepository.findBetweenUsers()` y en `FriendshipService.sendFriendRequest()`.
+### 7.1 Creación de curso (genera Post automáticamente)
 
-## 5. Prototipo de la aplicación
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Teacher
+    participant CourseController
+    participant CourseService
+    participant CourseMapper
+    participant CourseRepository
+    participant PostRepository
+    participant MedalService
+    participant DB
 
-Este documento corresponde al backend, por lo que el prototipo visual no se modela aqui como diagrama funcional del servidor. Aun asi, si existe una referencia valida del estado actual del frontend y conviene documentarla para contrastar contratos, pantallas y flujos.
+    Teacher->>CourseController: POST /courses (CreateCourseRequestDTO, JWT TEACHER)
+    CourseController->>CourseService: createCourse(dto, teacherId)
+    CourseService->>CourseService: validar teacher ACTIVATED y rol TEACHER
+    CourseService->>CourseService: validar price != null
+    CourseService->>CourseMapper: toEntity(dto)
+    CourseMapper-->>CourseService: CourseEntity
+    CourseService->>CourseService: setTeacher(teacher)
+    CourseService->>CourseRepository: save(course)
+    CourseRepository->>DB: INSERT courses
+    DB-->>CourseRepository: course persistido
+    CourseService->>CourseRepository: save(classEntity) por cada clase
+    CourseRepository->>DB: INSERT course_classes
+    CourseService->>PostRepository: save(PostEntity COURSE_ANNOUNCEMENT)
+    PostRepository->>DB: INSERT posts (course_id vinculado)
+    CourseService->>MedalService: checkAndAwardMedals(teacherId)
+    MedalService->>DB: SELECT/INSERT user_medals si corresponde
+    CourseService->>CourseEnrollmentRepository: countByCourseId
+    CourseService->>CourseService: calculateNextClassStart, getNextClassTitle
+    CourseService-->>CourseController: CourseResponseDTO
+    CourseController-->>Teacher: 201 Created + curso detallado
+```
 
-### 5.1 Referencia localizada del frontend
+### 7.2 Enviar mensaje en la sala de curso
 
-En el repositorio actual si existe un documento de contraste del frontend:
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant CourseMessageController
+    participant CourseMessageService
+    participant CourseRepository
+    participant CourseEnrollmentRepository
+    participant CourseMessageMapper
+    participant CourseMessageRepository
+    participant NotificationService
+    participant DB
 
-- [FRONTEND_ESTADO_ACTUAL.md](/Users/juanmontero/IdeaProjects/Backend/docs/FRONTEND_ESTADO_ACTUAL.md)
+    User->>CourseMessageController: POST /courses/{courseId}/messages (content, JWT)
+    CourseMessageController->>CourseMessageService: sendMessage(courseId, userId, dto)
+    CourseMessageService->>CourseRepository: findByIdAndState(courseId, ACTIVATED)
+    CourseRepository->>DB: SELECT course
+    DB-->>CourseRepository: CourseEntity
+    CourseMessageService->>CourseEnrollmentRepository: existsByCourseIdAndStudentId(courseId, userId)
+    CourseEnrollmentRepository->>DB: SELECT exists
+    DB-->>CourseEnrollmentRepository: true/false
+    CourseMessageService->>CourseMessageService: validar permiso (inscrito o profesor)
+    CourseMessageService->>CourseMessageMapper: toEntity(dto, course, author) -- implícito
+    CourseMessageService->>CourseMessageRepository: save(message)
+    CourseMessageRepository->>DB: INSERT course_messages
+    alt no es el profesor
+        CourseMessageService->>NotificationService: createNotification(teacherId, NEW_COURSE_MESSAGE, ...)
+        NotificationService->>DB: INSERT notifications
+    end
+    CourseMessageService-->>CourseMessageController: CourseMessageResponseDTO
+    CourseMessageController-->>User: 201 Created + mensaje
+```
 
-Segun ese documento, el frontend actualmente identificado es:
+### 7.3 Notificación al aceptar amistad
 
-- una aplicacion Android construida con `Jetpack Compose`
-- organizada con rutas, `ViewModel`, `UiState` y componentes reutilizables
-- con flujo visual principal ya montado, pero todavia con varios estados mock o seeders locales
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Addressee
+    participant FriendshipController
+    participant FriendshipService
+    participant FriendshipRepository
+    participant NotificationService
+    participant MedalService
+    participant UserProgressService
+    participant DB
 
-No se ha localizado en este workspace un frontend web implementado como proyecto independiente. Por tanto, la referencia valida y documentada a fecha de este diseno es el frontend movil en Compose.
+    Addressee->>FriendshipController: PATCH /friendships/{id}/accept (JWT)
+    FriendshipController->>FriendshipService: acceptFriendRequest(id, userId)
+    FriendshipService->>FriendshipRepository: findById(id)
+    FriendshipRepository->>DB: SELECT friendship
+    DB-->>FriendshipRepository: FriendshipEntity
+    FriendshipService->>FriendshipService: validar addressee == authenticatedUserId
+    FriendshipService->>FriendshipService: validar status == PENDING
+    FriendshipService->>FriendshipService: setStatus(ACCEPTED)
+    FriendshipService->>UserProgressService: rewardAcceptedFriendship(requesterId, addresseeId)
+    UserProgressService->>DB: UPDATE users SET puntuation, medal (x2)
+    FriendshipService->>NotificationService: createNotification(requesterId, FRIEND_ACCEPTED, ...)
+    NotificationService->>DB: INSERT notifications
+    FriendshipService->>MedalService: checkAndAwardMedals(requesterId)
+    MedalService->>DB: SELECT/INSERT user_medals si corresponde
+    FriendshipService->>MedalService: checkAndAwardMedals(addresseeId)
+    MedalService->>DB: SELECT/INSERT user_medals si corresponde
+    FriendshipService-->>FriendshipController: FriendshipResponseDTO
+    FriendshipController-->>Addressee: 200 OK + amistad ACCEPTED
+```
 
-### 5.2 Pantallas y flujo actualmente prototipados
+### 7.4 Inscripción en curso
 
-Las pantallas descritas en el documento del frontend son:
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Student
+    participant CourseController
+    participant CourseService
+    participant CourseRepository
+    participant CourseEnrollmentRepository
+    participant NotificationService
+    participant MedalService
+    participant DB
 
-- `Splash`
-- `Onboarding`
-- `Login`
-- `Register`
-- `RegisterRole`
-- `Feed`
-- `Publish`
-- `Cart`
-- `Profile`
+    Student->>CourseController: POST /courses/{id}/enroll (JWT)
+    CourseController->>CourseService: enrollInCourse(courseId, studentId)
+    CourseService->>CourseRepository: findByIdAndState(courseId, ACTIVATED)
+    DB-->>CourseService: CourseEntity
+    CourseService->>CourseService: validar rol STUDENT, no es propio curso, no duplicado, cupo
+    CourseService->>CourseEnrollmentRepository: save(enrollment)
+    DB-->>CourseEnrollmentRepository: enrollment persistido
+    CourseService->>NotificationService: createNotification(teacherId, COURSE_ENROLLMENT, ...)
+    NotificationService->>DB: INSERT notifications
+    CourseService->>MedalService: checkAndAwardMedals(studentId)
+    MedalService->>DB: SELECT/INSERT user_medals si FIRST_COURSE_ENROLLED
+    CourseService-->>CourseController: CourseEnrollmentResponseDTO
+    CourseController-->>Student: 201 Created + inscripción
+```
 
-Este estado confirma que el prototipo de aplicacion si existe, pero se encuentra del lado cliente y no del backend. El backend actual ya cubre buena parte de los contratos necesarios para integrar ese flujo.
+### 7.5 Evaluación de medallas (checkAndAwardMedals)
 
-### 5.3 Contraste backend vs prototipo actual
+```mermaid
+sequenceDiagram
+    autonumber
+    participant MedalService
+    participant UserMedalRepository
+    participant PostRepository
+    participant PostStarRepository
+    participant FriendshipRepository
+    participant CourseRepository
+    participant CourseEnrollmentRepository
+    participant DB
 
-Las areas donde el prototipo frontend ya tiene soporte claro del backend actual son:
+    MedalService->>MedalService: checkAndAwardMedals(userId)
+    loop Para cada MedalCondition
+        MedalService->>UserMedalRepository: existsByUserIdAndMedalCondition(userId, condition)
+        UserMedalRepository->>DB: SELECT EXISTS
+        alt no obtenida
+            MedalService->>MedalService: evaluateCondition(userId, condition)
+            alt condición cumplida
+                MedalService->>UserMedalRepository: save(UserMedalEntity)
+                UserMedalRepository->>DB: INSERT user_medals
+            end
+        end
+    end
+```
 
-- autenticacion: `POST /auth/register` y `POST /auth/login`
-- perfil propio: `GET /users/me`, `PATCH /users/me`, `PATCH /users/me/deactivate`
-- publicaciones: `GET /posts`, `GET /posts/{id}`, `GET /posts/author/{userId}`, `POST /posts`, `PUT /posts/{id}`, `DELETE /posts/{id}`, `PATCH /posts/{id}/activate`
-- interacciones sociales del post: comentarios, stars y reportes
-- amistades: enviar, aceptar, rechazar, eliminar y consultar
-- salud del sistema: `GET /health` y `GET /health/{module}`
+---
 
-Las areas donde el prototipo visual existe pero la integracion sigue parcial, pendiente o apoyada en mocks son:
+## 8. Enums del sistema
 
-- `Cart`, ya que no existe todavia un flujo de compra o checkout implementado en backend
-- acreditacion de profesor, porque el frontend contempla adjunto o validacion adicional y el backend aun no modela ese proceso como caso cerrado
-- subida real de imagenes, porque el backend actualmente trabaja con `imageUrl` y no con almacenamiento de archivos
-- mensajeria o chat, que aparece como idea de producto pero no como modulo implementado
-- persistencia de sesion y decisiones de onboarding completamente integradas en cliente
+| Enum | Valores |
+|---|---|
+| `Rol` | `STUDENT`, `TEACHER`, `ADMIN` |
+| `State` | `ACTIVATED`, `DESACTIVATED` |
+| `ProgrammingLanguage` | `PYTHON`, `JAVA`, `C`, `CPP`, `CSHARP`, `JAVASCRIPT`, `HTML`, `CSS` |
+| `PostType` | `COMMUNITY_POST`, `COURSE_ANNOUNCEMENT` |
+| `PostCategory` | `GENERAL`, `ACHIEVEMENT`, `QUESTION`, `PROJECT`, `RESOURCE` |
+| `FeedFilterTab` | `FEATURED`, `NEW`, `FRIENDS` |
+| `PostReportReason` | `SPAM`, `HARASSMENT`, `HATE_SPEECH`, `INAPPROPRIATE_CONTENT`, `SCAM_OR_FRAUD`, `POINT_FARMING`, `MISLEADING_COURSE`, `OTHER` |
+| `Medal` | `BRONCE` (0), `PLATA` (50), `ORO` (150), `PLATINO` (300), `ESMERALDA` (600), `RUBI` (1000), `DIAMANTE` (1500) |
+| `FriendshipStatus` | `PENDING`, `ACCEPTED`, `REJECTED` |
+| `CourseClassType` | `PRIMARY`, `SECONDARY` |
+| `CourseEnrollmentStatus` | `ACTIVE`, `COMPLETED`, `CANCELLED` |
+| `CourseMessageState` | `ACTIVE`, `DELETED` |
+| `NotificationType` | `FRIEND_REQUEST`, `FRIEND_ACCEPTED`, `NEW_COMMENT_ON_POST`, `NEW_STAR_ON_POST`, `COURSE_ENROLLMENT`, `NEW_COURSE_MESSAGE`, `RANK_UP`, `MEDAL_EARNED` |
+| `MedalCondition` | `FIRST_POST`, `FIVE_POSTS`, `FIRST_FRIEND`, `TEN_FRIENDS`, `FIRST_COURSE_PUBLISHED`, `FIRST_COURSE_ENROLLED`, `FIFTY_STARS` |
+| `DayOfWeek` | `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY`, `SUNDAY` |
+| `HealthModule` | `API`, `DATABASE`, `AUTH`, `USERS`, `POSTS`, `FRIENDSHIPS` |
+| `HealthStatus` | `UP`, `DOWN` |
 
-### 5.4 Conclusion del apartado de prototipo
+---
 
-Para este entregable, el prototipo de la aplicacion debe entenderse como un artefacto del frontend y su referencia vigente es el documento [FRONTEND_ESTADO_ACTUAL.md](/Users/juanmontero/IdeaProjects/Backend/docs/FRONTEND_ESTADO_ACTUAL.md).
-
-En consecuencia:
-
-- `Si aplica mencionar prototipo`, pero como referencia cruzada del cliente y no como componente implementado dentro del backend.
-- El backend actual ya permite integrar las pantallas nucleares de autenticacion, feed, publicar, perfil y amistades.
-- Las funcionalidades de carrito, acreditacion de profesor, mensajeria y subida real de archivos siguen siendo `pendientes` o `modelo propuesto`, no capacidades cerradas del sistema actual.
-
-## Anexo: observaciones de diseño relevantes
+## 9. Observaciones de diseño
 
 ### Seguridad
-
-- El backend utiliza JWT mediante `JwtUtil`.
-- `SecurityConfig` expone como públicas solo las rutas `/auth/**` y `/health/**`.
+- JWT mediante `JwtUtil`. `SecurityConfig` expone como públicas solo `/auth/**` y `/health/**`.
 - `/users/admin/**` requiere rol `ADMIN`.
-- `/users/**`, `/posts/**` y `/friendships/**` requieren autenticación.
+- `/courses`, `/posts`, `/friendships`, `/notifications`, `/users` requieren autenticacion.
 
 ### Soft delete
+- `UserEntity`, `PostEntity`, `CourseEntity` usan `State` (`ACTIVATED`/`DESACTIVATED`).
+- `CourseMessageEntity` usa `CourseMessageState` (`ACTIVE`/`DESACTIVATED`).
+- `CourseEnrollmentEntity` usa `CourseEnrollmentStatus` (`ACTIVE`/`CANCELLED`/`COMPLETED`).
+- Desactivar un usuario propaga desactivacion masiva a sus posts.
+- Desactivar un post de tipo `COURSE_ANNOUNCEMENT` propaga desactivacion al curso vinculado.
 
-- `UserEntity` y `PostEntity` manejan estado lógico mediante `State`.
-- `BaseEntity` aporta `deletedAt`, pero la visibilidad principal se gobierna por el atributo `state`.
-- La desactivación de usuario propaga una desactivación masiva de sus posts con `PostRepository.softDeleteByAuthorId(...)`.
+### Progreso y gamificacion
+- `UserProgressService`: recompensas por crear post, aceptar amistad, compra de curso.
+- Umbrales de medalla: `BRONCE`(0), `PLATA`(50), `ORO`(150), `PLATINO`(300), `ESMERALDA`(600), `RUBI`(1000), `DIAMANTE`(1500).
+- `nextRankPoints` y `progressToNextRank` se exponen en `GET /users/me` y `GET /users/{id}`.
+- `MedalService`: evalua condiciones y otorga medallas automaticamente tras acciones clave.
 
-### Progreso y gamificación
+### Notificaciones cross-service
+- Se disparan automaticamente desde: `FriendshipService`, `PostService`, `CourseService`, `CourseMessageService`.
 
-- `UserProgressService` gestiona:
-  - inicialización de puntos/medalla,
-  - recompensa por crear post,
-  - recompensa por aceptar amistad,
-  - recompensa por compra de curso (`pendiente de flujo REST real`),
-  - recalculo de medalla por puntuación.
+### Post-Course link
+- `POST /posts` rechaza `COURSE_ANNOUNCEMENT`. Los cursos se crean via `POST /courses`.
+- Al crear un curso, se genera un `PostEntity` de tipo `COURSE_ANNOUNCEMENT` vinculado al curso.
+- `PostResponseDTO` y `PostSummaryResponseDTO` incluyen `course` (nullable) cuando el post es de tipo `COURSE_ANNOUNCEMENT`.
 
-### Alcance real implementado vs. preparado
-
-Implementado de forma observable por API REST:
-
-- Registro y login.
-- Perfil propio.
-- Administración básica de usuarios.
-- Feed, posts, comentarios, stars y reportes.
-- Amistades.
-- Health global y por módulo.
-
-Preparado pero no expuesto como caso de uso completo:
-
-- Recompensa por compra de curso en `UserProgressService`.
-- El documento no lo modela como funcionalidad cerrada del backend, sino como capacidad `pendiente`.
+### Arquitectura
+- Controller → Service → Repository → Entity/DB
+- DTOs: request mutables con validacion Jakarta, response inmutables con constructor solo.
+- Mappers: clases estaticas con constructor privado, metodos `toEntity()` y `toResponseDTO()`.
+- Services: inyeccion por constructor, `@Transactional` en escrituras, nunca acceder repos desde controllers.
