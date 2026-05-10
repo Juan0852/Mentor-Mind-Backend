@@ -29,10 +29,11 @@ import java.util.List;
  */
 public class UserMeResponseDTO {
 
-    private final Long id;
+private final Long id;
     private final String username;
     private final String email;
     private final String profileImageUrl;
+    private final String description;
     private final Integer puntuation;
     private final Rol rol;
     private final Medal medal;
@@ -40,17 +41,19 @@ public class UserMeResponseDTO {
 
     // ====== CONSTRUCTOR ======
     public UserMeResponseDTO(Long id,
-                             String username,
-                             String email,
-                             String profileImageUrl,
-                             Integer puntuation,
-                             Rol rol,
-                             Medal medal,
-                             List<ProgrammingLanguage> programmingLanguages) {
+                              String username,
+                              String email,
+                              String profileImageUrl,
+                              String description,
+                              Integer puntuation,
+                              Rol rol,
+                              Medal medal,
+                              List<ProgrammingLanguage> programmingLanguages) {
         this.id = id;
         this.username = username;
         this.email = email;
         this.profileImageUrl = profileImageUrl;
+        this.description = description;
         this.puntuation = puntuation;
         this.rol = rol;
         this.medal = medal;
@@ -77,6 +80,10 @@ public class UserMeResponseDTO {
 
     public String getProfileImageUrl() {
         return profileImageUrl;
+    }
+
+    public String getDescription() {
+        return description;
     }
 
     public Integer getPuntuation() {

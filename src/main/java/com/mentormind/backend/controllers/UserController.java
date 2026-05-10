@@ -5,6 +5,7 @@ import com.mentormind.backend.config.CustomUserDetails;
 import com.mentormind.backend.dtos.messageResponseDTO.ApiMessageResponseDTO;
 import com.mentormind.backend.dtos.userDto.UpdateUserRequestDTO;
 import com.mentormind.backend.dtos.userDto.UserMeResponseDTO;
+import com.mentormind.backend.dtos.userDto.UserProfileResponseDTO;
 import com.mentormind.backend.services.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +31,12 @@ public class UserController { // Nombre corregido a UserController
         return ResponseEntity.ok(
                 userService.getMe(userDetails.getId())
         );
+    }
+
+    // ====== CONSULTAR PERFIL PUBLICO DE OTRO PERSONA ======
+    @GetMapping("/{id}")
+    public ResponseEntity<UserProfileResponseDTO> getUserProfile(@PathVariable Long id) {
+        return ResponseEntity.ok(userService.getUserProfile(id));
     }
 
     // ====== ACTUALIZAR PERFIL PROPIO ======

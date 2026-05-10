@@ -21,6 +21,8 @@ public class UpdateUserRequestDTO {
 
     private String profileImageUrl;
 
+    private String description;
+
     // ====== CONSTRUCTOR VACIO ======
     public UpdateUserRequestDTO() {
     }
@@ -40,5 +42,13 @@ public class UpdateUserRequestDTO {
 
     public void setProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 }

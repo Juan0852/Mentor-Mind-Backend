@@ -2,6 +2,7 @@ package com.mentormind.backend.services;
 
 import com.mentormind.backend.dtos.userDto.UpdateUserRequestDTO;
 import com.mentormind.backend.dtos.userDto.UserMeResponseDTO;
+import com.mentormind.backend.dtos.userDto.UserProfileResponseDTO;
 import com.mentormind.backend.entities.user.UserEntity;
 import com.mentormind.backend.entities.enums.State;
 import com.mentormind.backend.exceptions.BadRequestException;
@@ -82,6 +83,13 @@ public class UserService {
         return UserMapper.toUserMeResponseDto(user);
     }
 
+    public UserProfileResponseDTO getUserProfile(Long userId) {
+        UserEntity user = userRepository.findByIdAndState(userId, State.ACTIVATED)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado con ID: " + userId));
+
+        return UserMapper.toUserProfileResponseDto(user);
+    }
+
     /**
      * Actualiza datos básicos del usuario (por ejemplo username).
      * normalmente usando el ID del usuario autenticado.
@@ -116,6 +124,10 @@ public class UserService {
 
         if (requestedProfileImageUrl != null) {
             user.setProfileImageUrl(requestedProfileImageUrl);
+        }
+
+        if (request.getDescription() != null) {
+            user.setDescription(request.getDescription());
         }
 
         UserEntity savedUser = userRepository.save(user);
