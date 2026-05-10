@@ -28,15 +28,18 @@ public class FriendshipService {
     private final UserRepository userRepository;
     private final UserProgressService userProgressService;
     private final NotificationService notificationService;
+    private final MedalService medalService;
 
     public FriendshipService(FriendshipRepository friendshipRepository,
                              UserRepository userRepository,
                              UserProgressService userProgressService,
-                             NotificationService notificationService) {
+                             NotificationService notificationService,
+                             MedalService medalService) {
         this.friendshipRepository = friendshipRepository;
         this.userRepository = userRepository;
         this.userProgressService = userProgressService;
         this.notificationService = notificationService;
+        this.medalService = medalService;
     }
 
     @Transactional
@@ -98,6 +101,9 @@ public class FriendshipService {
                 friendship.getAddressee().getUsername() + " ha aceptado tu solicitud de amistad",
                 friendship.getId()
         );
+
+        medalService.checkAndAwardMedals(friendship.getRequester().getId());
+        medalService.checkAndAwardMedals(friendship.getAddressee().getId());
 
         return FriendshipMapper.toFriendshipResponseDTO(friendship);
     }

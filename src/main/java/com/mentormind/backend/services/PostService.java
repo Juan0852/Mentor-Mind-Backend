@@ -116,6 +116,7 @@ public class PostService {
     private final CourseRepository courseRepository;
     private final CourseEnrollmentRepository courseEnrollmentRepository;
     private final NotificationService notificationService;
+    private final MedalService medalService;
 
     public PostService(PostRepository postRepository,
                        UserRepository userRepository,
@@ -125,7 +126,8 @@ public class PostService {
                        UserProgressService userProgressService,
                        CourseRepository courseRepository,
                        CourseEnrollmentRepository courseEnrollmentRepository,
-                       NotificationService notificationService) {
+                       NotificationService notificationService,
+                       MedalService medalService) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
@@ -135,6 +137,7 @@ public class PostService {
         this.courseRepository = courseRepository;
         this.courseEnrollmentRepository = courseEnrollmentRepository;
         this.notificationService = notificationService;
+        this.medalService = medalService;
     }
 
 
@@ -298,6 +301,7 @@ public class PostService {
         //Guardar usando cascade desde el usuario
         postRepository.save(post);
         userProgressService.rewardPostCreation(author.getId());
+        medalService.checkAndAwardMedals(author.getId());
 
         // Devolver ResponseDTO
         return toPostResponseDTO(post);
@@ -415,6 +419,8 @@ public class PostService {
                     post.getId()
             );
         }
+
+        medalService.checkAndAwardMedals(post.getAuthor().getId());
     }
 
     @Transactional

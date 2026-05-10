@@ -679,12 +679,63 @@ public class CourseMessageEntity extends BaseEntity {
     private String content;
 
     @Column(name = "is_pinned", nullable = false)
-    private Boolean isPinned = false;   // Mensaje fijado por el profesor
+    private Boolean isPinned = false;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private CourseMessageState state;    // ACTIVE, DELETED
 }
+```
+
+```java
+public enum CourseMessageState { ACTIVE, DELETED }
+```
+
+- **Soft delete:** Cuando un usuario "elimina" un mensaje, se marca como `DELETED`. El mensaje desaparece para todos pero **se conserva en la BD** por si se necesita consultar en el futuro. Los mensajes eliminados NO se retornan en los endpoints de lista.
+- `isPinned`: los mensajes fijados se persisten en backend. Solo el profesor puede fijar.
+
+### 3.2 Endpoints
+
+| Metodo | Endpoint | Descripcion | Permisos |
+|---|---|---|---|
+| GET | `/courses/{courseId}/messages` | Listar mensajes de la sala (paginado) | Inscritos + profesor |
+| POST | `/courses/{courseId}/messages` | Enviar un mensaje | Inscritos + profesor |
+| DELETE | `/courses/{courseId}/messages/{messageId}` | Eliminar mensaje (soft delete para todos) | Autor del mensaje, profesor del curso o ADMIN |
+| PATCH | `/courses/{courseId}/messages/{messageId}/pin` | Fijar/desfijar mensaje | Solo profesor del curso |
+| GET | `/courses/{courseId}/messages/pinned` | Listar mensajes fijados | Inscritos + profesor |
+
+### 3.3 Reglas de eliminacion
+
+- **Quien puede eliminar un mensaje?**
+  - El autor del mensaje (mensaje propio)
+  - El profesor del curso (puede eliminar cualquier mensaje de su sala)
+  - Un ADMIN (puede eliminar cualquier mensaje)
+- **Como se elimina?** Soft delete: se cambia `state` a `DELETED`. No se borra fisicamente.
+- **Que se retorna al listar?** Solo mensajes con `state = ACTIVE`. Los `DELETED` ni se muestran ni se cuentan.
+
+### 3.4 DTOs
+
+**Request:**
+- `CreateCourseMessageRequestDTO` — `content` (@NotBlank)
+- `PinMessageRequestDTO` — `pinned` (boolean, true para fijar, false para desfijar)
+
+**Response:**
+- `CourseMessageResponseDTO` — id, courseId, author (UserSummaryResponseDTO), content, isPinned, createdAt, updatedAt
+
+### 3.5 Repository
+
+- `CourseMessageRepository` extends `JpaRepository<CourseMessageEntity, Long>`:
+  - `Page<CourseMessageEntity> findByCourseIdAndStateOrderByCreatedAtAsc(Long courseId, CourseMessageState state, Pageable pageable)`
+  - `List<CourseMessageEntity> findByCourseIdAndIsPinnedTrueAndState(Long courseId, CourseMessageState state)`
+
+### 3.6 Service — `CourseMessageService`
+
+```java
+Page<CourseMessageResponseDTO> getMessagesByCourse(Long courseId, Long userId, Pageable)  // valida inscripcion
+CourseMessageResponseDTO sendMessage(Long courseId, Long authorId, CreateCourseMessageRequestDTO)
+void deleteMessage(Long messageId, Long userId)                  // soft delete, autor/profesor/admin
+CourseMessageResponseDTO togglePinMessage(Long messageId, Long userId, boolean pinned)  // solo profesor
+List<CourseMessageResponseDTO> getPinnedMessages(Long courseId, Long userId)
 ```
 
 ```java

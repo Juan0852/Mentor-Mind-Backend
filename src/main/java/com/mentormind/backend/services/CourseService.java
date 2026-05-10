@@ -47,19 +47,22 @@ public class CourseService {
     private final UserRepository userRepository;
     private final PostRepository postRepository;
     private final NotificationService notificationService;
+    private final MedalService medalService;
 
     public CourseService(CourseRepository courseRepository,
                          CourseClassRepository courseClassRepository,
                          CourseEnrollmentRepository courseEnrollmentRepository,
                          UserRepository userRepository,
                          PostRepository postRepository,
-                         NotificationService notificationService) {
+                         NotificationService notificationService,
+                         MedalService medalService) {
         this.courseRepository = courseRepository;
         this.courseClassRepository = courseClassRepository;
         this.courseEnrollmentRepository = courseEnrollmentRepository;
         this.userRepository = userRepository;
         this.postRepository = postRepository;
         this.notificationService = notificationService;
+        this.medalService = medalService;
     }
 
     public Page<CourseSummaryResponseDTO> getCourseCatalog(Pageable pageable) {
@@ -117,6 +120,8 @@ public class CourseService {
         post.setCourse(savedCourse);
         post.setState(State.ACTIVATED);
         postRepository.save(post);
+
+        medalService.checkAndAwardMedals(teacherId);
 
         Long enrollmentCount = courseEnrollmentRepository.countByCourseId(savedCourse.getId());
         LocalDateTime nextStart = calculateNextClassStart(savedCourse);
@@ -218,6 +223,8 @@ public class CourseService {
                 student.getUsername() + " se ha inscrito en tu curso \"" + course.getTitle() + "\"",
                 course.getId()
         );
+
+        medalService.checkAndAwardMedals(studentId);
 
         CourseSummaryResponseDTO courseSummary = CourseMapper.toSummaryResponseDTO(
                 course,
