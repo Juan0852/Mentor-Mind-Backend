@@ -100,6 +100,16 @@ public class PostController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @GetMapping("/{id}/comments")
+    public ResponseEntity<Page<CommentResponseDTO>> getCommentsByPostId(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
+        return ResponseEntity.ok(postService.getCommentsByPostId(id, pageable));
+    }
+
     @PostMapping("/{id}/stars")
     public ResponseEntity<ApiMessageResponseDTO> addStar(
             @PathVariable Long id,

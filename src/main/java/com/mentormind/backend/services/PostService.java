@@ -360,6 +360,12 @@ public class PostService {
         return CommentMapper.toCommentResponseDTO(savedComment);
     }
 
+    public Page<CommentResponseDTO> getCommentsByPostId(Long postId, Pageable pageable) {
+        findActivePostEntity(postId);
+        return commentRepository.findByPostIdOrderByCreatedAtAsc(postId, pageable)
+                .map(CommentMapper::toCommentResponseDTO);
+    }
+
     @Transactional
     public void addStar(Long postId, Long userId) {
 
