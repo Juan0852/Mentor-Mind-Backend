@@ -11,8 +11,10 @@ import com.mentormind.backend.entities.course.CourseEnrollmentEntity;
 import com.mentormind.backend.entities.course.CourseEntity;
 import com.mentormind.backend.entities.enums.CourseClassType;
 import com.mentormind.backend.entities.enums.CourseEnrollmentStatus;
+import com.mentormind.backend.entities.enums.PostType;
 import com.mentormind.backend.entities.enums.Rol;
 import com.mentormind.backend.entities.enums.State;
+import com.mentormind.backend.entities.post.PostEntity;
 import com.mentormind.backend.entities.user.UserEntity;
 import com.mentormind.backend.exceptions.BadRequestException;
 import com.mentormind.backend.exceptions.ForbiddenActionException;
@@ -24,6 +26,7 @@ import com.mentormind.backend.repositories.UserRepository;
 import com.mentormind.backend.repositories.course.CourseClassRepository;
 import com.mentormind.backend.repositories.course.CourseEnrollmentRepository;
 import com.mentormind.backend.repositories.course.CourseRepository;
+import com.mentormind.backend.repositories.post.PostRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -31,7 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -42,15 +44,18 @@ public class CourseService {
     private final CourseClassRepository courseClassRepository;
     private final CourseEnrollmentRepository courseEnrollmentRepository;
     private final UserRepository userRepository;
+    private final PostRepository postRepository;
 
     public CourseService(CourseRepository courseRepository,
                          CourseClassRepository courseClassRepository,
                          CourseEnrollmentRepository courseEnrollmentRepository,
-                         UserRepository userRepository) {
+                         UserRepository userRepository,
+                         PostRepository postRepository) {
         this.courseRepository = courseRepository;
         this.courseClassRepository = courseClassRepository;
         this.courseEnrollmentRepository = courseEnrollmentRepository;
         this.userRepository = userRepository;
+        this.postRepository = postRepository;
     }
 
     public Page<CourseSummaryResponseDTO> getCourseCatalog(Pageable pageable) {
@@ -97,6 +102,18 @@ public class CourseService {
 
         savedCourse = courseRepository.findById(savedCourse.getId())
                 .orElseThrow(() -> new NotFoundException("Curso no encontrado despues de crear"));
+
+        PostEntity post = new PostEntity();
+        post.setPostType(PostType.COURSE_ANNOUNCEMENT);
+        post.setTitle(savedCourse.getTitle());
+        post.setDescription(savedCourse.getDescription());
+        post.setImageUrl(savedCourse.getImageUrl());
+        post.setPrice(savedCourse.getPrice());
+        post.setAuthor(teacher);
+        post.setCourse(savedCourse);
+        post.setState(State.ACTIVATED);
+        postRepository.save(post);
+
         Long enrollmentCount = courseEnrollmentRepository.countByCourseId(savedCourse.getId());
         LocalDateTime nextStart = calculateNextClassStart(savedCourse);
         String nextTitle = getNextClassTitle(savedCourse);

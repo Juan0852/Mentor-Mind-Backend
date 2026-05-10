@@ -1,5 +1,6 @@
 package com.mentormind.backend.dtos.postDto;
 
+import com.mentormind.backend.dtos.courseDto.CourseSummaryResponseDTO;
 import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
 import com.mentormind.backend.entities.enums.PostCategory;
 import com.mentormind.backend.entities.enums.PostType;
@@ -47,6 +48,8 @@ public class PostResponseDTO {
 
     private final UserSummaryResponseDTO author;
 
+    private final CourseSummaryResponseDTO course;
+
 
     // ==== CONSTRUCTOR ====
     public PostResponseDTO(Long id,
@@ -60,7 +63,8 @@ public class PostResponseDTO {
                            Long starCount,
                            LocalDateTime createdAt,
                            LocalDateTime updatedAt,
-                           UserSummaryResponseDTO author) {
+                           UserSummaryResponseDTO author,
+                           CourseSummaryResponseDTO course) {
         this.id = id;
         this.postType = postType;
         this.title = title;
@@ -73,6 +77,7 @@ public class PostResponseDTO {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.author = author;
+        this.course = course;
     }
 
 
@@ -123,5 +128,9 @@ public class PostResponseDTO {
 
     public UserSummaryResponseDTO getAuthor() {
         return author;
+    }
+
+    public CourseSummaryResponseDTO getCourse() {
+        return course;
     }
 }

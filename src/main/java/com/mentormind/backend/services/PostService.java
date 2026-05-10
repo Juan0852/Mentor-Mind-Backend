@@ -1,5 +1,6 @@
 package com.mentormind.backend.services;
 
+import com.mentormind.backend.dtos.courseDto.CourseSummaryResponseDTO;
 import com.mentormind.backend.dtos.postDto.CommentResponseDTO;
 import com.mentormind.backend.dtos.postDto.CreateCommentRequestDTO;
 import com.mentormind.backend.dtos.postDto.CreatePostRequestDTO;
@@ -9,6 +10,7 @@ import com.mentormind.backend.dtos.postDto.PostResponseDTO;
 import com.mentormind.backend.dtos.postDto.PostReportResponseDTO;
 import com.mentormind.backend.dtos.postDto.PostSummaryResponseDTO;
 import com.mentormind.backend.dtos.postDto.UpdatePostRequestDTO;
+import com.mentormind.backend.entities.course.CourseEntity;
 import com.mentormind.backend.entities.enums.PostType;
 import com.mentormind.backend.entities.post.PostEntity;
 import com.mentormind.backend.entities.post.PostStarEntity;
@@ -19,8 +21,11 @@ import com.mentormind.backend.exceptions.BadRequestException;
 import com.mentormind.backend.exceptions.ForbiddenActionException;
 import com.mentormind.backend.exceptions.NotFoundException;
 import com.mentormind.backend.mappers.CommentMapper;
+import com.mentormind.backend.mappers.CourseMapper;
 import com.mentormind.backend.mappers.PostMapper;
 import com.mentormind.backend.mappers.PostReportMapper;
+import com.mentormind.backend.repositories.course.CourseEnrollmentRepository;
+import com.mentormind.backend.repositories.course.CourseRepository;
 import com.mentormind.backend.repositories.post.CommentRepository;
 import com.mentormind.backend.repositories.post.PostReportRepository;
 import com.mentormind.backend.repositories.post.PostRepository;
@@ -107,20 +112,25 @@ public class PostService {
     private final PostStarRepository postStarRepository;
     private final PostReportRepository postReportRepository;
     private final UserProgressService userProgressService;
+    private final CourseRepository courseRepository;
+    private final CourseEnrollmentRepository courseEnrollmentRepository;
 
-    // Inyección por constructor
     public PostService(PostRepository postRepository,
                        UserRepository userRepository,
                        CommentRepository commentRepository,
                        PostStarRepository postStarRepository,
                        PostReportRepository postReportRepository,
-                       UserProgressService userProgressService) {
+                       UserProgressService userProgressService,
+                       CourseRepository courseRepository,
+                       CourseEnrollmentRepository courseEnrollmentRepository) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
         this.postStarRepository = postStarRepository;
         this.postReportRepository = postReportRepository;
         this.userProgressService = userProgressService;
+        this.courseRepository = courseRepository;
+        this.courseEnrollmentRepository = courseEnrollmentRepository;
     }
 
 
@@ -450,6 +460,14 @@ public class PostService {
 
         // Cambiamos el estado
         post.setState(State.DESACTIVATED);
+
+        if (post.getPostType() == PostType.COURSE_ANNOUNCEMENT && post.getCourse() != null) {
+            CourseEntity course = courseRepository.findById(post.getCourse().getId()).orElse(null);
+            if (course != null && course.getState() == State.ACTIVATED) {
+                course.setState(State.DESACTIVATED);
+                courseRepository.save(course);
+            }
+        }
     }
 
     /**
@@ -539,19 +557,73 @@ public class PostService {
     }
 
     private PostResponseDTO toPostResponseDTO(PostEntity post) {
+        CourseSummaryResponseDTO courseSummary = buildCourseSummary(post);
         return PostMapper.toPostResponseDTO(
                 post,
                 commentRepository.countByPostId(post.getId()),
-                postStarRepository.countByPostId(post.getId())
+                postStarRepository.countByPostId(post.getId()),
+                courseSummary
         );
     }
 
     private PostSummaryResponseDTO toPostSummaryResponseDTO(PostEntity post) {
+        CourseSummaryResponseDTO courseSummary = buildCourseSummary(post);
         return PostMapper.toPostSummaryResponseDTO(
                 post,
                 commentRepository.countByPostId(post.getId()),
-                postStarRepository.countByPostId(post.getId())
+                postStarRepository.countByPostId(post.getId()),
+                courseSummary
         );
+    }
+
+    private CourseSummaryResponseDTO buildCourseSummary(PostEntity post) {
+        CourseEntity course = post.getCourse();
+        if (course == null) {
+            return null;
+        }
+        Long enrollmentCount = courseEnrollmentRepository.countByCourseId(course.getId());
+        LocalDateTime nextStart = calculateNextClassStart(course);
+        String nextTitle = getNextClassTitle(course);
+        return CourseMapper.toSummaryResponseDTO(course, enrollmentCount, nextStart, nextTitle);
+    }
+
+    private LocalDateTime calculateNextClassStart(CourseEntity course) {
+        if (course.getClasses() == null || course.getClasses().isEmpty()) {
+            return null;
+        }
+        LocalDateTime nextClass = null;
+        for (var classEntity : course.getClasses()) {
+            LocalDateTime candidate = nextOccurrence(classEntity.getRunDay(), classEntity.getStartTime());
+            if (nextClass == null || candidate.isBefore(nextClass)) {
+                nextClass = candidate;
+            }
+        }
+        return nextClass;
+    }
+
+    private String getNextClassTitle(CourseEntity course) {
+        if (course.getClasses() == null || course.getClasses().isEmpty()) {
+            return null;
+        }
+        LocalDateTime nextTime = null;
+        String nextTitle = null;
+        for (var classEntity : course.getClasses()) {
+            LocalDateTime candidate = nextOccurrence(classEntity.getRunDay(), classEntity.getStartTime());
+            if (nextTime == null || candidate.isBefore(nextTime)) {
+                nextTime = candidate;
+                nextTitle = classEntity.getTitle();
+            }
+        }
+        return nextTitle;
+    }
+
+    private LocalDateTime nextOccurrence(java.time.DayOfWeek dayOfWeek, java.time.LocalTime startTime) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime sameDayThisWeek = now.with(dayOfWeek).with(startTime);
+        if (sameDayThisWeek.isAfter(now)) {
+            return sameDayThisWeek;
+        }
+        return sameDayThisWeek.plusWeeks(1);
     }
 
     private PostEntity findActivePostEntity(Long postId) {
