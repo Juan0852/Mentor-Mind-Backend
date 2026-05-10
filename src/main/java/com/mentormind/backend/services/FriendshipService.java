@@ -1,5 +1,6 @@
 package com.mentormind.backend.services;
 
+import com.mentormind.backend.dtos.friendshipDto.FriendListResponseDTO;
 import com.mentormind.backend.dtos.friendshipDto.FriendshipResponseDTO;
 import com.mentormind.backend.entities.enums.FriendshipStatus;
 import com.mentormind.backend.entities.enums.State;
@@ -15,6 +16,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class FriendshipService {
@@ -120,6 +124,43 @@ public class FriendshipService {
                 .toList();
     }
 
+    public List<FriendListResponseDTO> getMyFriends(Long authenticatedUserId) {
+        return getFriendsOfUser(authenticatedUserId);
+    }
+
+    public List<FriendListResponseDTO> getFriendsOfUser(Long userId) {
+        findActiveUser(userId);
+        return friendshipRepository
+                .findByUserIdAndStatus(userId, FriendshipStatus.ACCEPTED)
+                .stream()
+                .map(f -> extractFriend(f, userId))
+                .map(FriendshipMapper::toFriendListResponseDTO)
+                .toList();
+    }
+
+    public List<FriendListResponseDTO> getMutualFriends(Long authenticatedUserId, Long otherUserId) {
+        findActiveUser(otherUserId);
+
+        if (authenticatedUserId.equals(otherUserId)) {
+            return getMyFriends(authenticatedUserId);
+        }
+
+        List<FriendshipEntity> myFriendships = friendshipRepository
+                .findByUserIdAndStatus(authenticatedUserId, FriendshipStatus.ACCEPTED);
+        List<FriendshipEntity> otherFriendships = friendshipRepository
+                .findByUserIdAndStatus(otherUserId, FriendshipStatus.ACCEPTED);
+
+        Set<Long> otherFriendIds = otherFriendships.stream()
+                .map(f -> extractFriendId(f, otherUserId))
+                .collect(Collectors.toSet());
+
+        return myFriendships.stream()
+                .map(f -> extractFriend(f, authenticatedUserId))
+                .filter(f -> otherFriendIds.contains(f.getId()))
+                .map(FriendshipMapper::toFriendListResponseDTO)
+                .toList();
+    }
+
     private FriendshipEntity findFriendship(Long friendshipId) {
         if (friendshipId == null) {
             throw new BadRequestException("El id de la amistad no puede ser nulo");
@@ -154,5 +195,19 @@ public class FriendshipService {
     private boolean isFriendshipParticipant(FriendshipEntity friendship, Long userId) {
         return friendship.getRequester().getId().equals(userId)
                 || friendship.getAddressee().getId().equals(userId);
+    }
+
+    private UserEntity extractFriend(FriendshipEntity friendship, Long currentUserId) {
+        if (friendship.getRequester().getId().equals(currentUserId)) {
+            return friendship.getAddressee();
+        }
+        return friendship.getRequester();
+    }
+
+    private Long extractFriendId(FriendshipEntity friendship, Long currentUserId) {
+        if (friendship.getRequester().getId().equals(currentUserId)) {
+            return friendship.getAddressee().getId();
+        }
+        return friendship.getRequester().getId();
     }
 }

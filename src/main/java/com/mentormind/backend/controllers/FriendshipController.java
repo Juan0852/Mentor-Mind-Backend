@@ -1,6 +1,7 @@
 package com.mentormind.backend.controllers;
 
 import com.mentormind.backend.config.CustomUserDetails;
+import com.mentormind.backend.dtos.friendshipDto.FriendListResponseDTO;
 import com.mentormind.backend.dtos.friendshipDto.FriendshipResponseDTO;
 import com.mentormind.backend.dtos.messageResponseDTO.ApiMessageResponseDTO;
 import com.mentormind.backend.services.FriendshipService;
@@ -78,6 +79,34 @@ public class FriendshipController {
 
         return ResponseEntity.ok(
                 friendshipService.findMyFriends(userDetails.getId())
+        );
+    }
+
+    @GetMapping("/me/friends")
+    public ResponseEntity<List<FriendListResponseDTO>> getMyFriends(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        return ResponseEntity.ok(
+                friendshipService.getMyFriends(userDetails.getId())
+        );
+    }
+
+    @GetMapping("/users/{id}/friends")
+    public ResponseEntity<List<FriendListResponseDTO>> getFriendsOfUser(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                friendshipService.getFriendsOfUser(id)
+        );
+    }
+
+    @GetMapping("/mutual/{id}")
+    public ResponseEntity<List<FriendListResponseDTO>> getMutualFriends(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        return ResponseEntity.ok(
+                friendshipService.getMutualFriends(userDetails.getId(), id)
         );
     }
 
