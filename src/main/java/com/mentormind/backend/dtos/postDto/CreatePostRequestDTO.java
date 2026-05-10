@@ -34,7 +34,6 @@ public class CreatePostRequestDTO {
     @NotBlank(message = "Title is required")
     private String title;
 
-    @NotNull(message = "Category is required")
     private PostCategory category;
 
     private String imageUrl;

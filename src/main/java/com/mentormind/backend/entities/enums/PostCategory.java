@@ -5,7 +5,5 @@ public enum PostCategory {
     ACHIEVEMENT,
     QUESTION,
     PROJECT,
-    RESOURCE,
-    COURSE,
-    ANNOUNCEMENT
+    RESOURCE
 }

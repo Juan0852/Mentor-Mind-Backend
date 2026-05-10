@@ -28,9 +28,8 @@ public class PostEntity extends BaseEntity {
     @Column(nullable = false, length = 500)
     private String title;
 
-    @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(length = 30)
     private PostCategory category;
 
     @NotBlank

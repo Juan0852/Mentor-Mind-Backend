@@ -10,7 +10,6 @@ import com.mentormind.backend.dtos.postDto.PostReportResponseDTO;
 import com.mentormind.backend.dtos.postDto.PostSummaryResponseDTO;
 import com.mentormind.backend.dtos.postDto.UpdatePostRequestDTO;
 import com.mentormind.backend.entities.enums.PostType;
-import com.mentormind.backend.entities.enums.Rol;
 import com.mentormind.backend.entities.post.PostEntity;
 import com.mentormind.backend.entities.post.PostStarEntity;
 import com.mentormind.backend.entities.user.UserEntity;
@@ -268,7 +267,11 @@ public class PostService {
             throw new BadRequestException("Un usuario desactivado no puede crear posts");
         }
 
-        validatePostTypeByRole(dto.getPostType(), dto.getPrice(), author.getRol());
+        validatePostTypeByRole(dto.getPostType(), dto.getPrice());
+
+        if (dto.getPostType() == PostType.COMMUNITY_POST && dto.getCategory() == null) {
+            throw new BadRequestException("La categoria es obligatoria para publicaciones de comunidad");
+        }
 
         // Mapear DTO -> Entidad
         PostEntity post = PostMapper.toEntity(dto);
@@ -329,7 +332,11 @@ public class PostService {
             throw new ForbiddenActionException("Solo el autor puede editar el post");
         }
 
-        validatePostTypeByRole(dto.getPostType(), dto.getPrice(), post.getAuthor().getRol());
+        validatePostTypeByRole(dto.getPostType(), dto.getPrice());
+
+        if (dto.getPostType() == PostType.COMMUNITY_POST && dto.getCategory() == null) {
+            throw new BadRequestException("La categoria es obligatoria para publicaciones de comunidad");
+        }
 
         PostMapper.updateEntityFromDTO(dto, post);
 
@@ -565,23 +572,17 @@ public class PostService {
         return user;
     }
 
-    private void validatePostTypeByRole(PostType postType, BigDecimal price, Rol authorRol) {
+    private void validatePostTypeByRole(PostType postType, BigDecimal price) {
         if (postType == null) {
             throw new BadRequestException("El tipo de post es obligatorio");
         }
 
-        if (postType == PostType.COMMUNITY_POST && price != null) {
-            throw new BadRequestException("Una publicacion de comunidad no debe tener precio");
+        if (postType == PostType.COURSE_ANNOUNCEMENT) {
+            throw new BadRequestException("Los anuncios de curso se crean exclusivamente a traves de POST /courses");
         }
 
-        if (postType == PostType.COURSE_ANNOUNCEMENT) {
-            if (authorRol != Rol.TEACHER) {
-                throw new ForbiddenActionException("Solo los profesores pueden publicar anuncios de cursos");
-            }
-
-            if (price == null) {
-                throw new BadRequestException("El precio es obligatorio para un anuncio de curso");
-            }
+        if (postType == PostType.COMMUNITY_POST && price != null) {
+            throw new BadRequestException("Una publicacion de comunidad no debe tener precio");
         }
     }
 }

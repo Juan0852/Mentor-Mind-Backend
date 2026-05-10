@@ -22,6 +22,10 @@ import java.time.LocalDateTime;
  * - Todos sus atributos son final.
  * - No contiene setters.
  *
+ * Nota:
+ * - category puede ser null cuando el post es de tipo COURSE_ANNOUNCEMENT,
+ *   ya que los cursos no tienen categoría (se crean via POST /courses).
+ *
  * No contiene lógica de negocio.
  *
  * Responsabilidad:

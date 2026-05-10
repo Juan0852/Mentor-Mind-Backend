@@ -20,6 +20,10 @@ import java.time.LocalDateTime;
  *
  * Es inmutable.
  *
+ * Nota:
+ * - category puede ser null cuando el post es de tipo COURSE_ANNOUNCEMENT,
+ *   ya que los cursos no tienen categoría (se crean via POST /courses).
+ *
  * No incluye información completa del contenido ni datos pesados.
  *
  * Responsabilidad:
