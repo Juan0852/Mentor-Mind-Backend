@@ -11,6 +11,7 @@ import com.mentormind.backend.dtos.postDto.PostReportResponseDTO;
 import com.mentormind.backend.dtos.postDto.PostSummaryResponseDTO;
 import com.mentormind.backend.dtos.postDto.UpdatePostRequestDTO;
 import com.mentormind.backend.entities.course.CourseEntity;
+import com.mentormind.backend.entities.enums.NotificationType;
 import com.mentormind.backend.entities.enums.PostType;
 import com.mentormind.backend.entities.post.PostEntity;
 import com.mentormind.backend.entities.post.PostStarEntity;
@@ -114,6 +115,7 @@ public class PostService {
     private final UserProgressService userProgressService;
     private final CourseRepository courseRepository;
     private final CourseEnrollmentRepository courseEnrollmentRepository;
+    private final NotificationService notificationService;
 
     public PostService(PostRepository postRepository,
                        UserRepository userRepository,
@@ -122,7 +124,8 @@ public class PostService {
                        PostReportRepository postReportRepository,
                        UserProgressService userProgressService,
                        CourseRepository courseRepository,
-                       CourseEnrollmentRepository courseEnrollmentRepository) {
+                       CourseEnrollmentRepository courseEnrollmentRepository,
+                       NotificationService notificationService) {
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.commentRepository = commentRepository;
@@ -131,6 +134,7 @@ public class PostService {
         this.userProgressService = userProgressService;
         this.courseRepository = courseRepository;
         this.courseEnrollmentRepository = courseEnrollmentRepository;
+        this.notificationService = notificationService;
     }
 
 
@@ -367,6 +371,16 @@ public class PostService {
         var comment = CommentMapper.toEntity(dto, post, author);
         var savedComment = commentRepository.save(comment);
 
+        if (!post.getAuthor().getId().equals(userId)) {
+            notificationService.createNotification(
+                    post.getAuthor().getId(),
+                    NotificationType.NEW_COMMENT_ON_POST,
+                    "Nuevo comentario en tu publicacion",
+                    author.getUsername() + " ha comentado tu publicacion",
+                    post.getId()
+            );
+        }
+
         return CommentMapper.toCommentResponseDTO(savedComment);
     }
 
@@ -391,6 +405,16 @@ public class PostService {
         star.setUser(user);
 
         postStarRepository.save(star);
+
+        if (!post.getAuthor().getId().equals(userId)) {
+            notificationService.createNotification(
+                    post.getAuthor().getId(),
+                    NotificationType.NEW_STAR_ON_POST,
+                    "Nueva estrella en tu publicacion",
+                    user.getUsername() + " le ha dado estrella a tu publicacion",
+                    post.getId()
+            );
+        }
     }
 
     @Transactional

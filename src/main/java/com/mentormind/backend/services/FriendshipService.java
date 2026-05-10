@@ -3,6 +3,7 @@ package com.mentormind.backend.services;
 import com.mentormind.backend.dtos.friendshipDto.FriendListResponseDTO;
 import com.mentormind.backend.dtos.friendshipDto.FriendshipResponseDTO;
 import com.mentormind.backend.entities.enums.FriendshipStatus;
+import com.mentormind.backend.entities.enums.NotificationType;
 import com.mentormind.backend.entities.enums.State;
 import com.mentormind.backend.entities.user.FriendshipEntity;
 import com.mentormind.backend.entities.user.UserEntity;
@@ -26,13 +27,16 @@ public class FriendshipService {
     private final FriendshipRepository friendshipRepository;
     private final UserRepository userRepository;
     private final UserProgressService userProgressService;
+    private final NotificationService notificationService;
 
     public FriendshipService(FriendshipRepository friendshipRepository,
                              UserRepository userRepository,
-                             UserProgressService userProgressService) {
+                             UserProgressService userProgressService,
+                             NotificationService notificationService) {
         this.friendshipRepository = friendshipRepository;
         this.userRepository = userRepository;
         this.userProgressService = userProgressService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -54,7 +58,17 @@ public class FriendshipService {
         friendship.setAddressee(addressee);
         friendship.setStatus(FriendshipStatus.PENDING);
 
-        return FriendshipMapper.toFriendshipResponseDTO(friendshipRepository.save(friendship));
+        FriendshipResponseDTO response = FriendshipMapper.toFriendshipResponseDTO(friendshipRepository.save(friendship));
+
+        notificationService.createNotification(
+                addresseeId,
+                NotificationType.FRIEND_REQUEST,
+                "Nueva solicitud de amistad",
+                requester.getUsername() + " te ha enviado una solicitud de amistad",
+                friendship.getId()
+        );
+
+        return response;
     }
 
     @Transactional
@@ -75,6 +89,14 @@ public class FriendshipService {
         userProgressService.rewardAcceptedFriendship(
                 friendship.getRequester().getId(),
                 friendship.getAddressee().getId()
+        );
+
+        notificationService.createNotification(
+                friendship.getRequester().getId(),
+                NotificationType.FRIEND_ACCEPTED,
+                "Solicitud de amistad aceptada",
+                friendship.getAddressee().getUsername() + " ha aceptado tu solicitud de amistad",
+                friendship.getId()
         );
 
         return FriendshipMapper.toFriendshipResponseDTO(friendship);

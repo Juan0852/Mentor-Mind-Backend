@@ -11,6 +11,7 @@ import com.mentormind.backend.entities.course.CourseEnrollmentEntity;
 import com.mentormind.backend.entities.course.CourseEntity;
 import com.mentormind.backend.entities.enums.CourseClassType;
 import com.mentormind.backend.entities.enums.CourseEnrollmentStatus;
+import com.mentormind.backend.entities.enums.NotificationType;
 import com.mentormind.backend.entities.enums.PostType;
 import com.mentormind.backend.entities.enums.Rol;
 import com.mentormind.backend.entities.enums.State;
@@ -45,17 +46,20 @@ public class CourseService {
     private final CourseEnrollmentRepository courseEnrollmentRepository;
     private final UserRepository userRepository;
     private final PostRepository postRepository;
+    private final NotificationService notificationService;
 
     public CourseService(CourseRepository courseRepository,
                          CourseClassRepository courseClassRepository,
                          CourseEnrollmentRepository courseEnrollmentRepository,
                          UserRepository userRepository,
-                         PostRepository postRepository) {
+                         PostRepository postRepository,
+                         NotificationService notificationService) {
         this.courseRepository = courseRepository;
         this.courseClassRepository = courseClassRepository;
         this.courseEnrollmentRepository = courseEnrollmentRepository;
         this.userRepository = userRepository;
         this.postRepository = postRepository;
+        this.notificationService = notificationService;
     }
 
     public Page<CourseSummaryResponseDTO> getCourseCatalog(Pageable pageable) {
@@ -206,6 +210,14 @@ public class CourseService {
         enrollment.setStatus(CourseEnrollmentStatus.ACTIVE);
 
         CourseEnrollmentEntity saved = courseEnrollmentRepository.save(enrollment);
+
+        notificationService.createNotification(
+                course.getTeacher().getId(),
+                NotificationType.COURSE_ENROLLMENT,
+                "Nuevo estudiante inscrito",
+                student.getUsername() + " se ha inscrito en tu curso \"" + course.getTitle() + "\"",
+                course.getId()
+        );
 
         CourseSummaryResponseDTO courseSummary = CourseMapper.toSummaryResponseDTO(
                 course,

@@ -5,6 +5,7 @@ import com.mentormind.backend.dtos.courseDto.CreateCourseMessageRequestDTO;
 import com.mentormind.backend.entities.course.CourseEntity;
 import com.mentormind.backend.entities.course.CourseMessageEntity;
 import com.mentormind.backend.entities.enums.CourseMessageState;
+import com.mentormind.backend.entities.enums.NotificationType;
 import com.mentormind.backend.entities.enums.Rol;
 import com.mentormind.backend.entities.enums.State;
 import com.mentormind.backend.entities.user.UserEntity;
@@ -30,15 +31,18 @@ public class CourseMessageService {
     private final CourseRepository courseRepository;
     private final CourseEnrollmentRepository courseEnrollmentRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public CourseMessageService(CourseMessageRepository courseMessageRepository,
                                  CourseRepository courseRepository,
                                  CourseEnrollmentRepository courseEnrollmentRepository,
-                                 UserRepository userRepository) {
+                                 UserRepository userRepository,
+                                 NotificationService notificationService) {
         this.courseMessageRepository = courseMessageRepository;
         this.courseRepository = courseRepository;
         this.courseEnrollmentRepository = courseEnrollmentRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     public Page<CourseMessageResponseDTO> getMessagesByCourse(Long courseId, Long userId, Pageable pageable) {
@@ -67,6 +71,17 @@ public class CourseMessageService {
         message.setState(CourseMessageState.ACTIVE);
 
         CourseMessageEntity saved = courseMessageRepository.save(message);
+
+        if (!course.getTeacher().getId().equals(authorId)) {
+            notificationService.createNotification(
+                    course.getTeacher().getId(),
+                    NotificationType.NEW_COURSE_MESSAGE,
+                    "Nuevo mensaje en tu curso",
+                    author.getUsername() + " ha enviado un mensaje en tu curso \"" + course.getTitle() + "\"",
+                    course.getId()
+            );
+        }
+
         return CourseMessageMapper.toResponseDTO(saved);
     }
 
