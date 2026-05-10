@@ -1,38 +1,28 @@
 # MentorMind API Endpoints
 
-Documentacion interna de los endpoints disponibles actualmente en el backend de MentorMind.
+Documentacion completa de los endpoints del backend de MentorMind.
 
-Base URL local:
+Base URL:
 
-```text
+```
 http://localhost:8080
 ```
 
 Autenticacion:
 
-- Los endpoints publicos no requieren token.
-- Los endpoints protegidos requieren header `Authorization: Bearer <token>`.
-- El token se obtiene desde `POST /auth/login` o `POST /auth/register`.
+- Endpoints publicos: no requieren token.
+- Endpoints protegidos: requieren header `Authorization: Bearer <token>`.
+- Token: `POST /auth/login` o `POST /auth/register`.
 
-Variables utiles para Postman:
-
-```text
-baseUrl=http://localhost:8080
-token=<jwt>
-userId=<id_usuario>
-postId=<id_post>
-friendshipId=<id_amistad_o_solicitud>
-```
+---
 
 ## Auth
 
 ### POST `/auth/register`
 
-Registra un usuario nuevo en la aplicacion.
+Registra un usuario nuevo. No requiere autenticacion.
 
-No requiere autenticacion.
-
-Espera:
+Request body:
 
 ```json
 {
@@ -45,35 +35,22 @@ Espera:
 }
 ```
 
-Campos esperados:
-
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
-| `username` | `String` | Si | Nombre visible del usuario. |
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
+| `username` | `String` | Si | Nombre visible. |
 | `email` | `String` | Si | Email unico para login. |
 | `password` | `String` | Si | Password en texto plano; el backend la cifra. |
 | `profileImageUrl` | `String` | No | URL de imagen de perfil. |
-| `rol` | `Rol` | Si | Tipo de usuario: `STUDENT`, `TEACHER`, `ADMIN`. |
-| `programmingLanguages` | `List<ProgrammingLanguage>` | No | Lenguajes conocidos por el usuario. |
+| `rol` | `Rol` | Si | `STUDENT`, `TEACHER` o `ADMIN`. |
+| `programmingLanguages` | `List<ProgrammingLanguage>` | No | Lenguajes conocidos. |
 
-Entrega:
-
-- Datos del usuario registrado.
-- Token JWT para consumir rutas protegidas.
-
-Notas:
-
-- `puntuation` se inicializa en `0`.
-- `medal` se inicializa segun la logica interna, actualmente desde `BRONCE`.
-- `state` y `deletedAt` son controlados por el backend.
+Response: `RegisterResponseDTO` con datos del usuario + token JWT.
 
 ### POST `/auth/login`
 
-Autentica un usuario existente.
+Autentica un usuario existente. No requiere autenticacion.
 
-No requiere autenticacion.
-
-Espera:
+Request body:
 
 ```json
 {
@@ -82,130 +59,179 @@ Espera:
 }
 ```
 
-Campos esperados:
-
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
 | `email` | `String` | Si | Email del usuario. |
 | `password` | `String` | Si | Password del usuario. |
 
-Entrega:
+Response: `LoginResponseDTO` con datos basicos + token JWT.
 
-- Datos basicos del usuario autenticado.
-- Token JWT.
+---
 
 ## Users
 
+Todos los endpoints requieren autenticacion.
+
 ### GET `/users/me`
 
-Devuelve el perfil del usuario autenticado.
+Devuelve el perfil completo del usuario autenticado.
 
-Requiere autenticacion.
+Response: `UserMeResponseDTO`
 
-Espera:
+```json
+{
+  "id": 1,
+  "username": "JuanitoElpillo",
+  "email": "dev_JuanitoElPillo@mentormind.com",
+  "profileImageUrl": "https://example.com/avatar.png",
+  "description": "Apasionado por Java y Spring Boot",
+  "rol": "STUDENT",
+  "programmingLanguages": ["JAVA", "PYTHON"],
+  "puntuation": 75,
+  "medal": "PLATA",
+  "nextRankPoints": 150,
+  "progressToNextRank": 50.0,
+  "state": "ACTIVATED"
+}
+```
 
-- Header `Authorization: Bearer <token>`.
+### GET `/users/{id}`
 
-Entrega:
+Devuelve el perfil publico de otro usuario. No incluye email.
 
-- `id`
-- `username`
-- `email`
-- `profileImageUrl`
-- `rol`
-- `programmingLanguages`
-- `puntuation`
-- `medal`
-- Otros datos publicos definidos en `UserMeResponseDTO`.
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del usuario. |
+
+Response: `UserProfileResponseDTO`
+
+```json
+{
+  "id": 2,
+  "username": "ProfesorGarcia",
+  "profileImageUrl": "https://example.com/prof.png",
+  "description": "Docente de programacion con 10 anios de experiencia",
+  "rol": "TEACHER",
+  "programmingLanguages": ["JAVA", "C"],
+  "puntuation": 300,
+  "medal": "PLATINO",
+  "nextRankPoints": 600,
+  "progressToNextRank": 75.0
+}
+```
 
 ### PATCH `/users/me`
 
 Actualiza datos editables del usuario autenticado.
 
-Requiere autenticacion.
-
-Espera:
+Request body:
 
 ```json
 {
   "username": "JuanitoActualizado",
-  "profileImageUrl": "https://example.com/new-avatar.png"
+  "profileImageUrl": "https://example.com/new-avatar.png",
+  "description": "Ahora me gusta mas Python"
 }
 ```
 
-Campos esperados:
-
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
 | `username` | `String` | No | Nuevo nombre visible. |
 | `profileImageUrl` | `String` | No | Nueva imagen de perfil. |
+| `description` | `String` | No | Descripcion del perfil. |
 
-Entrega:
-
-- Perfil actualizado del usuario.
-
-Notas:
-
-- No permite cambiar `rol`.
-- No permite cambiar `state`.
-- No permite cambiar `puntuation`.
-- No permite cambiar `medal`.
+Response: `UserMeResponseDTO`
 
 ### PATCH `/users/me/deactivate`
 
-Desactiva la cuenta del usuario autenticado mediante soft delete.
+Desactiva la cuenta del usuario autenticado (soft delete).
 
-Requiere autenticacion.
+Response: `ApiMessageResponseDTO` — `"Usuario desactivado correctamente"`
 
-Espera:
+Notas: Desactiva tambien todos los posts activos del usuario en cascada.
 
-- Header `Authorization: Bearer <token>`.
+### GET `/users/me/medals`
 
-Entrega:
+Devuelve las medallas obtenidas por el usuario autenticado.
+
+Response: `List<UserMedalResponseDTO>`
+
+```json
+[
+  {
+    "condition": "FIRST_POST",
+    "name": "Primera publicacion",
+    "description": "Crea tu primera publicacion",
+    "tier": "BRONCE",
+    "awardedAt": "2026-05-10T14:30:00"
+  },
+  {
+    "condition": "FIRST_FRIEND",
+    "name": "Primer amigo",
+    "description": "Acepta tu primera solicitud de amistad",
+    "tier": "PLATA",
+    "awardedAt": "2026-05-11T09:15:00"
+  }
+]
+```
+
+### GET `/users/me/medals/progress`
+
+Devuelve las medallas obtenidas y el progreso hacia las pendientes.
+
+Response: `MedalProgressResponseDTO`
 
 ```json
 {
-  "message": "Usuario desactivado correctamente"
+  "earnedMedals": [
+    {
+      "condition": "FIRST_POST",
+      "name": "Primera publicacion",
+      "description": "Crea tu primera publicacion",
+      "tier": "BRONCE",
+      "awardedAt": "2026-05-10T14:30:00"
+    }
+  ],
+  "pendingMedals": [
+    {
+      "condition": "FIVE_POSTS",
+      "name": "Escritor activo",
+      "description": "Publica 5 veces",
+      "tier": "PLATA",
+      "progress": 40.0
+    },
+    {
+      "condition": "FIFTY_STARS",
+      "name": "Popular en la comunidad",
+      "description": "Recibe 50 estrellas en tus publicaciones",
+      "tier": "PLATINO",
+      "progress": 12.0
+    }
+  ]
 }
 ```
 
-Notas:
-
-- No elimina fisicamente el usuario.
-- Desactiva tambien los posts activos del usuario en cascada desde el servicio.
+---
 
 ## Admin Users
 
-Todos los endpoints de esta seccion requieren autenticacion con rol `ADMIN`.
+Todos los endpoints requieren autenticacion con rol `ADMIN`.
 
 ### PATCH `/users/admin/{id}/activate`
 
 Reactiva un usuario desactivado.
 
-Espera:
-
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
+| Parametro | Tipo | Descripcion |
+|---|---|---|
 | `id` | `Long` | ID del usuario a reactivar. |
 
-Entrega:
-
-```json
-{
-  "message": "Usuario activado correctamente"
-}
-```
-
-Notas:
-
-- Limpia `deletedAt`.
-- Actualmente no reactiva posts en cascada.
+Response: `ApiMessageResponseDTO` — `"Usuario activado correctamente"`
 
 ### PATCH `/users/admin/{id}/role`
 
 Cambia el rol de un usuario.
 
-Espera:
+Request body:
 
 ```json
 {
@@ -213,25 +239,17 @@ Espera:
 }
 ```
 
-Campos esperados:
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
+| `rol` | `Rol` | Si | `STUDENT`, `TEACHER` o `ADMIN`. |
 
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
-| `rol` | `Rol` | Si | Nuevo rol: `STUDENT`, `TEACHER`, `ADMIN`. |
-
-Entrega:
-
-```json
-{
-  "message": "Rol de usuario actualizado correctamente"
-}
-```
+Response: `ApiMessageResponseDTO` — `"Rol de usuario actualizado correctamente"`
 
 ### PATCH `/users/admin/{id}/medal`
 
 Actualiza manualmente la medalla de un usuario.
 
-Espera:
+Request body:
 
 ```json
 {
@@ -239,42 +257,17 @@ Espera:
 }
 ```
 
-Campos esperados:
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
+| `medal` | `Medal` | Si | Nueva medalla. |
 
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
-| `medal` | `Medal` | Si | Nueva medalla del usuario. |
-
-Medallas disponibles:
-
-```text
-BRONCE
-PLATA
-ORO
-PLATINO
-ESMERALDA
-RUBI
-DIAMANTE
-```
-
-Entrega:
-
-```json
-{
-  "message": "Medalla de usuario actualizada correctamente"
-}
-```
-
-Notas:
-
-- Este endpoint permite override manual.
-- La progresion normal deberia venir de `puntuation`.
+Response: `ApiMessageResponseDTO` — `"Medalla de usuario actualizada correctamente"`
 
 ### PATCH `/users/admin/{id}/puntuation`
 
 Actualiza la puntuacion de un usuario y recalcula su medalla.
 
-Espera:
+Request body:
 
 ```json
 {
@@ -282,101 +275,166 @@ Espera:
 }
 ```
 
-Campos esperados:
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
+| `puntuation` | `Integer` | Si | Nueva puntuacion. |
 
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
-| `puntuation` | `Integer` | Si | Nueva puntuacion del usuario. |
+Response: `ApiMessageResponseDTO` — `"Puntuacion de usuario actualizada correctamente"`
 
-Entrega:
-
-```json
-{
-  "message": "Puntuacion de usuario actualizada correctamente"
-}
-```
-
-Notas:
-
-- Usa `UserProgressService` para recalcular la medalla.
+---
 
 ## Posts
 
-Todos los endpoints de esta seccion requieren autenticacion.
+Todos los endpoints requieren autenticacion.
 
 ### GET `/posts`
 
 Devuelve el feed paginado.
 
-Espera query params:
+Query params:
 
-| Query param | Tipo | Default | Funcion |
-| --- | --- | --- | --- |
+| Param | Tipo | Default | Descripcion |
+|---|---|---|---|
 | `filter` | `FeedFilterTab` | `FEATURED` | Tipo de feed. |
 | `page` | `int` | `0` | Pagina zero-based. |
-| `size` | `int` | `10` | Cantidad por pagina. El backend limita el maximo a `10`. |
+| `size` | `int` | `10` | Cantidad por pagina (max 50). |
 
 Valores de `filter`:
+- `FEATURED` — Todos los posts activos.
+- `NEW` — Posts activos de los ultimos 15 dias, ordenados por fecha descendente.
+- `FRIENDS` — Posts de amigos con amistad aceptada.
 
-```text
-FEATURED
-NEW
-FRIENDS
+Response: `Page<PostSummaryResponseDTO>`
+
+```json
+{
+  "content": [
+    {
+      "id": 1,
+      "postType": "COMMUNITY_POST",
+      "title": "Termine mi primera API",
+      "category": "ACHIEVEMENT",
+      "imageUrl": "https://example.com/image.png",
+      "price": null,
+      "description": "Hoy por fin deje Spring Security funcionando.",
+      "commentCount": 5,
+      "starCount": 12,
+      "createdAt": "2026-05-10T14:30:00",
+      "author": {
+        "id": 1,
+        "username": "JuanitoElpillo",
+        "profileImageUrl": "https://example.com/avatar.png",
+        "medal": "PLATA"
+      },
+      "course": null
+    },
+    {
+      "id": 2,
+      "postType": "COURSE_ANNOUNCEMENT",
+      "title": "Curso de Spring Boot",
+      "category": null,
+      "imageUrl": "https://example.com/course.png",
+      "price": 29.99,
+      "description": "Curso completo de APIs con JWT, JPA y MySQL.",
+      "commentCount": 3,
+      "starCount": 8,
+      "createdAt": "2026-05-09T10:00:00",
+      "author": {
+        "id": 5,
+        "username": "ProfesorGarcia",
+        "profileImageUrl": "https://example.com/prof.png",
+        "medal": "ORO"
+      },
+      "course": {
+        "id": 1,
+        "title": "Curso de Spring Boot",
+        "imageUrl": "https://example.com/course.png",
+        "price": 29.99,
+        "nextClassStart": "2026-05-12T10:00:00",
+        "nextClassTitle": "Introduccion a Spring",
+        "teacher": {
+          "id": 5,
+          "username": "ProfesorGarcia",
+          "profileImageUrl": "https://example.com/prof.png",
+          "medal": "ORO"
+        },
+        "enrollmentCount": 15
+      }
+    }
+  ],
+  "pageable": { ... },
+  "totalElements": 25,
+  "totalPages": 3,
+  "last": false
+}
 ```
 
-Funcion de cada filtro:
-
-| Filtro | Funcion |
-| --- | --- |
-| `FEATURED` | Feed tipo destacados/para ti. Actualmente devuelve todos los posts activos. |
-| `NEW` | Devuelve posts activos de los ultimos 15 dias ordenados por `createdAt` descendente. |
-| `FRIENDS` | Devuelve posts activos de usuarios con amistad aceptada. |
-
-Ejemplo:
-
-```text
-GET /posts?filter=FEATURED&page=0&size=10
-```
-
-Entrega:
-
-- `Page<PostSummaryResponseDTO>`.
-- Lista paginada de posts resumidos.
+**Notas sobre `course`:** Solo esta presente cuando `postType` es `COURSE_ANNOUNCEMENT`. En `COMMUNITY_POST` siempre es `null`.
 
 ### GET `/posts/{id}`
 
-Devuelve el detalle de un post activo.
+Devuelve el detalle completo de un post activo.
 
-Espera:
-
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
+| Parametro | Tipo | Descripcion |
+|---|---|---|
 | `id` | `Long` | ID del post. |
 
-Entrega:
+Response: `PostResponseDTO`
 
-- `PostResponseDTO`.
-- Datos completos del post.
+```json
+{
+  "id": 2,
+  "postType": "COURSE_ANNOUNCEMENT",
+  "title": "Curso de Spring Boot",
+  "category": null,
+  "imageUrl": "https://example.com/course.png",
+  "price": 29.99,
+  "description": "Curso completo de APIs con JWT, JPA y MySQL.",
+  "commentCount": 3,
+  "starCount": 8,
+  "createdAt": "2026-05-09T10:00:00",
+  "updatedAt": "2026-05-09T10:00:00",
+  "author": {
+    "id": 5,
+    "username": "ProfesorGarcia",
+    "profileImageUrl": "https://example.com/prof.png",
+    "medal": "ORO"
+  },
+  "course": {
+    "id": 1,
+    "title": "Curso de Spring Boot",
+    "imageUrl": "https://example.com/course.png",
+    "price": 29.99,
+    "nextClassStart": "2026-05-12T10:00:00",
+    "nextClassTitle": "Introduccion a Spring",
+    "teacher": {
+      "id": 5,
+      "username": "ProfesorGarcia",
+      "profileImageUrl": "https://example.com/prof.png",
+      "medal": "ORO"
+    },
+    "enrollmentCount": 15
+  }
+}
+```
 
 ### GET `/posts/author/{userId}`
 
 Devuelve los posts activos de un autor.
 
-Espera:
-
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
+| Parametro | Tipo | Descripcion |
+|---|---|---|
 | `userId` | `Long` | ID del autor. |
 
-Entrega:
-
-- `List<PostSummaryResponseDTO>`.
+Response: `List<PostSummaryResponseDTO>`
 
 ### POST `/posts`
 
-Crea un post.
+Crea un post de tipo `COMMUNITY_POST`.
 
-Espera para publicacion de comunidad:
+**IMPORTANTE:** `COURSE_ANNOUNCEMENT` no se puede crear por este endpoint. Los cursos se crean via `POST /courses`, y el post se genera automaticamente.
+
+Request body:
 
 ```json
 {
@@ -388,94 +446,72 @@ Espera para publicacion de comunidad:
 }
 ```
 
-Espera para anuncio de curso:
-
-```json
-{
-  "postType": "COURSE_ANNOUNCEMENT",
-  "title": "Curso de Spring Boot",
-  "category": "COURSE",
-  "imageUrl": "https://example.com/course.png",
-  "price": 29.99,
-  "description": "Curso completo de APIs con JWT, JPA y MySQL."
-}
-```
-
-Campos esperados:
-
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
-| `postType` | `PostType` | Si | Tipo de publicacion. |
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
+| `postType` | `PostType` | Si | Solo `COMMUNITY_POST`. Si mandas `COURSE_ANNOUNCEMENT` devuelve error. |
 | `title` | `String` | Si | Titulo del post. |
-| `category` | `PostCategory` | Si | Categoria del post. |
+| `category` | `PostCategory` | Si (para COMMUNITY_POST) | Categoria obligatoria para posts comunitarios. |
 | `imageUrl` | `String` | No | Imagen del post. |
-| `price` | `BigDecimal` | Depende | Precio si es anuncio de curso. |
-| `description` | `String` | Si | Contenido principal del post. |
+| `price` | `BigDecimal` | No | Solo permitido si es... pero como solo se permite COMMUNITY_POST, no se debe enviar. Si se envia, devuelve error. |
+| `description` | `String` | Si | Contenido del post. |
 
-Valores de `PostType`:
-
-```text
-COMMUNITY_POST
-COURSE_ANNOUNCEMENT
-```
-
-Valores de `PostCategory`:
-
-```text
-GENERAL
-ACHIEVEMENT
-QUESTION
-PROJECT
-RESOURCE
-COURSE
-ANNOUNCEMENT
-```
-
-Entrega:
-
-- `PostResponseDTO`.
-- HTTP `201 Created`.
-
-Notas:
-
-- `COMMUNITY_POST` no debe incluir `price`.
-- `COURSE_ANNOUNCEMENT` esta pensado para profesores y requiere `price`.
-- Crear post suma puntos al autor segun la logica de gamificacion.
+Response: `PostResponseDTO` — HTTP `201 Created`
 
 ### PUT `/posts/{id}`
 
-Actualiza un post existente.
+Actualiza un post existente. Solo el autor puede editar.
 
-Espera:
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del post. |
+
+Request body: Mismos campos que `POST /posts`.
+
+Response: `PostResponseDTO`
+
+### GET `/posts/{id}/comments`
+
+Devuelve los comentarios de un post, paginados.
+
+| Parametro | Tipo | Default | Descripcion |
+|---|---|---|---|
+| `id` | `Long` | — | ID del post (path param). |
+| `page` | `int` | `0` | Pagina zero-based. |
+| `size` | `int` | `20` | Cantidad por pagina. |
+
+Response: `Page<CommentResponseDTO>`
 
 ```json
 {
-  "postType": "COMMUNITY_POST",
-  "title": "API actualizada",
-  "category": "PROJECT",
-  "imageUrl": "https://example.com/updated.png",
-  "description": "Actualice el contenido del post."
+  "content": [
+    {
+      "id": 1,
+      "postId": 5,
+      "content": "Muy buen avance!",
+      "createdAt": "2026-05-10T15:00:00",
+      "author": {
+        "id": 3,
+        "username": "MariaLopez",
+        "profileImageUrl": "https://example.com/maria.png",
+        "medal": "BRONCE"
+      }
+    }
+  ],
+  "totalElements": 5,
+  "totalPages": 1,
+  "last": true
 }
 ```
-
-Campos esperados:
-
-- Los mismos de `POST /posts`.
-
-Entrega:
-
-- `PostResponseDTO`.
-
-Notas:
-
-- Solo el autor puede editar su post.
-- El post debe cumplir las mismas reglas de negocio que al crearlo.
 
 ### POST `/posts/{id}/comments`
 
 Agrega un comentario a un post.
 
-Espera:
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del post. |
+
+Request body:
 
 ```json
 {
@@ -483,50 +519,31 @@ Espera:
 }
 ```
 
-Campos esperados:
-
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
 | `content` | `String` | Si | Texto del comentario. |
 
-Entrega:
-
-- `CommentResponseDTO`.
-- HTTP `201 Created`.
-
-Notas:
-
-- El comentario pertenece al usuario autenticado.
-- El post debe estar activo.
+Response: `CommentResponseDTO` — HTTP `201 Created`
 
 ### POST `/posts/{id}/stars`
 
-Agrega una star/like a un post.
+Agrega una estrella a un post. Es idempotente (si ya existe, no crea duplicado).
 
-Espera:
-
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
+| Parametro | Tipo | Descripcion |
+|---|---|---|
 | `id` | `Long` | ID del post. |
 
-Entrega:
-
-```json
-{
-  "message": "Star registrado correctamente"
-}
-```
-
-Notas:
-
-- La operacion es idempotente.
-- Si el usuario ya habia dado star, no debe crear duplicados.
+Response: `ApiMessageResponseDTO` — `"Star registrado correctamente"`
 
 ### POST `/posts/{id}/reports`
 
 Reporta un post.
 
-Espera:
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del post. |
+
+Request body:
 
 ```json
 {
@@ -535,261 +552,623 @@ Espera:
 }
 ```
 
-Campos esperados:
-
-| Campo | Tipo | Requerido | Funcion |
-| --- | --- | --- | --- |
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
 | `reason` | `PostReportReason` | Si | Razon del reporte. |
-| `details` | `String` | No | Explicacion adicional. Maximo 1000 caracteres. |
+| `details` | `String` | No | Explicacion adicional. Max 1000 caracteres. |
 
-Valores de `PostReportReason`:
-
-```text
-SPAM
-HARASSMENT
-HATE_SPEECH
-INAPPROPRIATE_CONTENT
-SCAM_OR_FRAUD
-POINT_FARMING
-MISLEADING_COURSE
-OTHER
-```
-
-Entrega:
-
-- `PostReportResponseDTO`.
-- HTTP `201 Created`.
-
-Notas:
-
-- No se permite reportar un post propio.
-- No se permite mas de un reporte por usuario/post.
+Response: `PostReportResponseDTO` — HTTP `201 Created`
 
 ### DELETE `/posts/{id}`
 
-Desactiva un post mediante soft delete.
+Desactiva un post (soft delete). Solo el autor puede desactivarlo.
 
-Espera:
+Si el post es `COURSE_ANNOUNCEMENT`, tambien desactiva el curso vinculado.
 
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
+| Parametro | Tipo | Descripcion |
+|---|---|---|
 | `id` | `Long` | ID del post. |
 
-Entrega:
-
-```json
-{
-  "message": "Post desactivado correctamente"
-}
-```
-
-Notas:
-
-- No elimina fisicamente el registro.
-- Solo el autor puede desactivar su post.
+Response: `ApiMessageResponseDTO` — `"Post desactivado correctamente"`
 
 ### PATCH `/posts/{id}/activate`
 
-Reactiva un post desactivado.
+Reactiva un post desactivado. Solo el autor. El autor debe estar activo.
 
-Espera:
-
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
+| Parametro | Tipo | Descripcion |
+|---|---|---|
 | `id` | `Long` | ID del post. |
 
-Entrega:
+Response: `ApiMessageResponseDTO` — `"Post activado correctamente"`
 
-```json
-{
-  "message": "Post activado correctamente"
-}
-```
-
-Notas:
-
-- Solo el autor puede reactivar su post.
-- El autor debe estar activo.
+---
 
 ## Friendships
 
-Todos los endpoints de esta seccion requieren autenticacion.
+Todos los endpoints requieren autenticacion.
 
 ### POST `/friendships/{userId}`
 
 Envia una solicitud de amistad.
 
-Espera:
-
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
+| Parametro | Tipo | Descripcion |
+|---|---|---|
 | `userId` | `Long` | ID del usuario que recibira la solicitud. |
 
-Entrega:
+Response: `FriendshipResponseDTO` — HTTP `201 Created`
 
-- `FriendshipResponseDTO`.
-- HTTP `201 Created`.
-
-Notas:
-
-- No permite enviarse solicitud a uno mismo.
-- Evita solicitudes duplicadas o inversas.
-- Ambos usuarios deben estar activos.
+Notas: No permite enviarse solicitud a uno mismo. Evita solicitudes duplicadas.
 
 ### PATCH `/friendships/{id}/accept`
 
-Acepta una solicitud de amistad pendiente.
+Acepta una solicitud de amistad pendiente. Solo el destinatario.
 
-Espera:
-
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
+| Parametro | Tipo | Descripcion |
+|---|---|---|
 | `id` | `Long` | ID de la solicitud de amistad. |
 
-Entrega:
-
-- `FriendshipResponseDTO`.
-
-Notas:
-
-- Solo el usuario receptor puede aceptar.
-- Al aceptar, se suman puntos de gamificacion a ambos usuarios.
+Response: `FriendshipResponseDTO`
 
 ### PATCH `/friendships/{id}/reject`
 
-Rechaza una solicitud de amistad pendiente.
+Rechaza una solicitud pendiente. Solo el destinatario.
 
-Espera:
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID de la solicitud. |
 
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
-| `id` | `Long` | ID de la solicitud de amistad. |
-
-Entrega:
-
-- `FriendshipResponseDTO`.
-
-Notas:
-
-- Solo el usuario receptor puede rechazar.
+Response: `FriendshipResponseDTO`
 
 ### DELETE `/friendships/{id}`
 
-Elimina una amistad o cancela una solicitud.
+Elimina una amistad o cancela una solicitud. Cualquier participante.
 
-Espera:
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID de la amistad/solicitud. |
 
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
-| `id` | `Long` | ID de la amistad o solicitud. |
-
-Entrega:
-
-```json
-{
-  "message": "Amistad o solicitud eliminada correctamente"
-}
-```
-
-Notas:
-
-- Puede hacerlo cualquiera de los dos participantes.
+Response: `ApiMessageResponseDTO` — `"Amistad o solicitud eliminada correctamente"`
 
 ### GET `/friendships/me`
 
 Lista las amistades aceptadas del usuario autenticado.
 
-Espera:
-
-- Header `Authorization: Bearer <token>`.
-
-Entrega:
-
-- `List<FriendshipResponseDTO>`.
-
-Notas:
-
-- Este endpoint alimenta la logica del feed `FRIENDS`.
+Response: `List<FriendshipResponseDTO>`
 
 ### GET `/friendships/requests`
 
-Lista las solicitudes de amistad pendientes recibidas por el usuario autenticado.
+Lista las solicitudes pendientes recibidas.
 
-Espera:
+Response: `List<FriendshipResponseDTO>`
 
-- Header `Authorization: Bearer <token>`.
+### GET `/friendships/me/friends`
 
-Entrega:
+Lista los amigos del usuario autenticado (solo ACCEPTED).
 
-- `List<FriendshipResponseDTO>`.
+Response: `List<FriendListResponseDTO>`
 
-## Health
-
-Los endpoints de esta seccion son publicos.
-
-### GET `/health`
-
-Devuelve la salud global del backend.
-
-No requiere autenticacion.
-
-Entrega:
-
-- `HealthResponseDTO`.
-- Estado global.
-- Estado de modulos monitoreados.
-
-### GET `/health/{module}`
-
-Devuelve la salud de un modulo especifico.
-
-No requiere autenticacion.
-
-Espera:
-
-| Parametro | Tipo | Funcion |
-| --- | --- | --- |
-| `module` | `HealthModule` | Modulo a consultar. |
-
-Valores de `HealthModule`:
-
-```text
-API
-DATABASE
-AUTH
-USERS
-POSTS
-FRIENDSHIPS
+```json
+[
+  {
+    "id": 3,
+    "username": "MariaLopez",
+    "profileImageUrl": "https://example.com/maria.png",
+    "medal": "BRONCE"
+  }
+]
 ```
 
-Ejemplos:
+### GET `/friendships/users/{id}/friends`
 
-```text
-GET /health/API
-GET /health/DATABASE
-GET /health/AUTH
-GET /health/USERS
-GET /health/POSTS
-GET /health/FRIENDSHIPS
+Lista los amigos de otro usuario.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del usuario. |
+
+Response: `List<FriendListResponseDTO>`
+
+### GET `/friendships/mutual/{id}`
+
+Lista los amigos en comun entre el usuario autenticado y otro usuario.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del otro usuario. |
+
+Response: `List<FriendListResponseDTO>`
+
+---
+
+## Courses
+
+Todos los endpoints requieren autenticacion.
+
+### GET `/courses`
+
+Devuelve el catalogo de cursos activos, paginado.
+
+| Param | Tipo | Default | Descripcion |
+|---|---|---|---|
+| `page` | `int` | `0` | Pagina zero-based. |
+| `size` | `int` | `10` | Cantidad por pagina (max 50). |
+
+Response: `Page<CourseSummaryResponseDTO>`
+
+```json
+{
+  "content": [
+    {
+      "id": 1,
+      "title": "Curso de Spring Boot",
+      "imageUrl": "https://example.com/course.png",
+      "price": 29.99,
+      "nextClassStart": "2026-05-12T10:00:00",
+      "nextClassTitle": "Introduccion a Spring",
+      "teacher": {
+        "id": 5,
+        "username": "ProfesorGarcia",
+        "profileImageUrl": "https://example.com/prof.png",
+        "medal": "ORO"
+      },
+      "enrollmentCount": 15
+    }
+  ],
+  "totalElements": 8,
+  "totalPages": 1
+}
 ```
 
-Entrega:
+**Nota:** `nextClassStart` y `nextClassTitle` se calculan dinamicamente a partir de las clases semanales del curso y la fecha/hora actual. Pueden ser `null` si el curso no tiene clases.
 
-- `ModuleHealthResponseDTO`.
+### GET `/courses/{id}`
+
+Devuelve el detalle completo de un curso activo.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del curso. |
+
+Response: `CourseResponseDTO`
+
+```json
+{
+  "id": 1,
+  "teacher": {
+    "id": 5,
+    "username": "ProfesorGarcia",
+    "profileImageUrl": "https://example.com/prof.png",
+    "medal": "ORO"
+  },
+  "title": "Curso de Spring Boot",
+  "description": "Curso completo de APIs con JWT, JPA y MySQL.",
+  "imageUrl": "https://example.com/course.png",
+  "price": 29.99,
+  "maxParticipants": 30,
+  "enrollmentCount": 15,
+  "state": "ACTIVATED",
+  "nextClassStart": "2026-05-12T10:00:00",
+  "nextClassTitle": "Introduccion a Spring",
+  "classes": [
+    {
+      "id": 1,
+      "title": "Clase 1 - Introduccion a Spring",
+      "runDay": "MONDAY",
+      "startTime": "10:00:00",
+      "endTime": "11:30:00",
+      "classType": "PRIMARY",
+      "orderIndex": 1,
+      "description": "Primera clase del nucleo del curso"
+    },
+    {
+      "id": 2,
+      "title": "Practica de variables",
+      "runDay": "WEDNESDAY",
+      "startTime": "10:00:00",
+      "endTime": "11:00:00",
+      "classType": "SECONDARY",
+      "orderIndex": 2,
+      "description": "Sesion de repaso y ejercicios"
+    }
+  ],
+  "createdAt": "2026-05-09T10:00:00",
+  "updatedAt": "2026-05-09T10:00:00"
+}
+```
+
+### POST `/courses`
+
+Crea un nuevo curso. **Solo rol TEACHER.**
+
+Tambien crea automaticamente un `PostEntity` de tipo `COURSE_ANNOUNCEMENT` vinculado al curso.
+
+Request body:
+
+```json
+{
+  "title": "Curso de Spring Boot",
+  "description": "Curso completo de APIs con JWT, JPA y MySQL.",
+  "imageUrl": "https://example.com/course.png",
+  "price": 29.99,
+  "maxParticipants": 30,
+  "classes": [
+    {
+      "title": "Clase 1 - Introduccion a Spring",
+      "runDay": "MONDAY",
+      "startTime": "10:00:00",
+      "endTime": "11:30:00",
+      "classType": "PRIMARY",
+      "orderIndex": 1,
+      "description": "Primera clase del nucleo del curso"
+    },
+    {
+      "title": "Practica de variables",
+      "runDay": "WEDNESDAY",
+      "startTime": "10:00:00",
+      "endTime": "11:00:00",
+      "classType": "SECONDARY",
+      "orderIndex": 2,
+      "description": "Sesion de repaso y ejercicios"
+    }
+  ]
+}
+```
+
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
+| `title` | `String` | Si | Titulo del curso. |
+| `description` | `String` | No | Descripcion del curso. |
+| `imageUrl` | `String` | No | Imagen de portada. |
+| `price` | `BigDecimal` | Si | Precio del curso. Debe ser >= 0. |
+| `maxParticipants` | `Integer` | No | Cupo maximo. `null` = sin limite. |
+| `classes` | `List<CourseClassRequestDTO>` | Si | Lista de clases semanales del curso. |
+
+**CourseClassRequestDTO:**
+
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
+| `title` | `String` | Si | Titulo de la clase. |
+| `runDay` | `DayOfWeek` | Si | Dia de la semana: `MONDAY`, `TUESDAY`, `WEDNESDAY`, `THURSDAY`, `FRIDAY`, `SATURDAY`, `SUNDAY`. |
+| `startTime` | `LocalTime` | Si | Hora de inicio (ej: `"10:00:00"`). |
+| `endTime` | `LocalTime` | Si | Hora de fin (ej: `"11:30:00"`). |
+| `classType` | `CourseClassType` | Si | `PRIMARY` (clase principal) o `SECONDARY` (complementaria). |
+| `orderIndex` | `Integer` | Si | Orden de la clase en el curso. |
+| `description` | `String` | No | Descripcion de la clase. |
+
+Response: `CourseResponseDTO` — HTTP `201 Created`
+
+### PUT `/courses/{id}`
+
+Actualiza un curso. Solo el profesor dueno.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del curso. |
+
+Request body: Mismos campos que `POST /courses`, todos opcionales. Si se envia `classes`, se reemplazan todas las clases existentes.
+
+Response: `CourseResponseDTO`
+
+### DELETE `/courses/{id}`
+
+Desactiva un curso (soft delete). Solo el profesor dueno.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del curso. |
+
+Response: `ApiMessageResponseDTO` — `"Curso desactivado correctamente"`
+
+### POST `/courses/{id}/enroll`
+
+Inscribe al usuario autenticado en un curso. **Solo rol STUDENT.**
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del curso. |
+
+Response: `CourseEnrollmentResponseDTO` — HTTP `201 Created`
+
+```json
+{
+  "id": 1,
+  "student": {
+    "id": 2,
+    "username": "JuanitoElpillo",
+    "profileImageUrl": "https://example.com/avatar.png",
+    "medal": "PLATA"
+  },
+  "course": {
+    "id": 1,
+    "title": "Curso de Spring Boot",
+    "imageUrl": "https://example.com/course.png",
+    "price": 29.99,
+    "nextClassStart": "2026-05-12T10:00:00",
+    "nextClassTitle": "Introduccion a Spring",
+    "teacher": {
+      "id": 5,
+      "username": "ProfesorGarcia",
+      "profileImageUrl": "https://example.com/prof.png",
+      "medal": "ORO"
+    },
+    "enrollmentCount": 16
+  },
+  "status": "ACTIVE",
+  "enrolledAt": "2026-05-10T16:00:00"
+}
+```
+
+### DELETE `/courses/{id}/enroll`
+
+Cancela la inscripcion del usuario autenticado en un curso.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID del curso. |
+
+Response: `ApiMessageResponseDTO` — `"Inscripcion cancelada correctamente"`
+
+### GET `/courses/teacher/{teacherId}`
+
+Lista los cursos activos de un profesor.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `teacherId` | `Long` | ID del profesor. |
+
+Response: `List<CourseSummaryResponseDTO>`
+
+### GET `/courses/me/enrollments`
+
+Lista las inscripciones activas del usuario autenticado.
+
+Response: `List<CourseEnrollmentResponseDTO>`
+
+---
+
+## Course Messages
+
+Todos los endpoints requieren autenticacion. Solo pueden acceder: estudiantes inscritos y el profesor del curso.
+
+### GET `/courses/{courseId}/messages`
+
+Lista los mensajes de la sala de un curso, paginados. Solo mensajes `ACTIVE`.
+
+| Param | Tipo | Default | Descripcion |
+|---|---|---|---|
+| `courseId` | `Long` | — | ID del curso (path param). |
+| `page` | `int` | `0` | Pagina zero-based. |
+| `size` | `int` | `20` | Cantidad por pagina (max 50). |
+
+Response: `Page<CourseMessageResponseDTO>`
+
+```json
+{
+  "content": [
+    {
+      "id": 1,
+      "courseId": 1,
+      "author": {
+        "id": 2,
+        "username": "JuanitoElpillo",
+        "profileImageUrl": "https://example.com/avatar.png",
+        "medal": "PLATA"
+      },
+      "content": "Hola, cuando empezamos?",
+      "isPinned": false,
+      "createdAt": "2026-05-10T16:30:00",
+      "updatedAt": "2026-05-10T16:30:00"
+    }
+  ],
+  "totalElements": 10,
+  "totalPages": 1
+}
+```
+
+### POST `/courses/{courseId}/messages`
+
+Envia un mensaje a la sala de un curso. Solo inscritos o profesor.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `courseId` | `Long` | ID del curso (path param). |
+
+Request body:
+
+```json
+{
+  "content": "Hola, cuando empezamos?"
+}
+```
+
+| Campo | Tipo | Requerido | Descripcion |
+|---|---|---|---|
+| `content` | `String` | Si | Texto del mensaje. |
+
+Response: `CourseMessageResponseDTO` — HTTP `201 Created`
+
+### DELETE `/courses/{courseId}/messages/{messageId}`
+
+Elimina un mensaje (soft delete). El mensaje se marca como `DELETED` y desaparece para todos.
+
+Pueden eliminar: el autor del mensaje, el profesor del curso, o un ADMIN.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `courseId` | `Long` | ID del curso (path param). |
+| `messageId` | `Long` | ID del mensaje (path param). |
+
+Response: `ApiMessageResponseDTO` — `"Mensaje eliminado correctamente"`
+
+### PATCH `/courses/{courseId}/messages/{messageId}/pin`
+
+Fija o desfija un mensaje. Solo el profesor del curso o ADMIN.
+
+Si el mensaje estaba sin fijar, se fija (`isPinned` → `true`). Si ya estaba fijado, se desfija (`isPinned` → `false`).
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `courseId` | `Long` | ID del curso (path param). |
+| `messageId` | `Long` | ID del mensaje (path param). |
+
+Response: `CourseMessageResponseDTO`
+
+### GET `/courses/{courseId}/messages/pinned`
+
+Lista los mensajes fijados del curso. Solo inscritos o profesor.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `courseId` | `Long` | ID del curso (path param). |
+
+Response: `List<CourseMessageResponseDTO>`
+
+---
+
+## Notifications
+
+Todos los endpoints requieren autenticacion.
+
+### GET `/notifications`
+
+Lista las notificaciones del usuario autenticado, paginadas. Ordenadas por fecha descendente.
+
+| Param | Tipo | Default | Descripcion |
+|---|---|---|---|
+| `page` | `int` | `0` | Pagina zero-based. |
+| `size` | `int` | `20` | Cantidad por pagina (max 50). |
+
+Response: `Page<NotificationResponseDTO>`
+
+```json
+{
+  "content": [
+    {
+      "id": 1,
+      "type": "FRIEND_REQUEST",
+      "title": "Nueva solicitud de amistad",
+      "message": "MariaLopez te ha enviado una solicitud de amistad",
+      "isRead": false,
+      "referenceId": 7,
+      "createdAt": "2026-05-10T14:00:00"
+    },
+    {
+      "id": 2,
+      "type": "NEW_COMMENT_ON_POST",
+      "title": "Nuevo comentario en tu publicacion",
+      "message": "CarlosDev ha comentado tu publicacion",
+      "isRead": true,
+      "referenceId": 5,
+      "createdAt": "2026-05-09T12:00:00"
+    }
+  ],
+  "totalElements": 15,
+  "totalPages": 1
+}
+```
+
+### GET `/notifications/unread-count`
+
+Devuelve la cantidad de notificaciones no leidas del usuario autenticado.
+
+Response: `Long`
+
+```json
+7
+```
+
+### PATCH `/notifications/{id}/read`
+
+Marca una notificacion como leida.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `id` | `Long` | ID de la notificacion. |
+
+Response: `ApiMessageResponseDTO` — `"Notificacion marcada como leida"`
+
+**Nota:** Solo el dueno de la notificacion puede marcarla.
+
+### PATCH `/notifications/read-all`
+
+Marca todas las notificaciones del usuario autenticado como leidas.
+
+Response: `ApiMessageResponseDTO` — `"Todas las notificaciones marcadas como leidas"`
+
+### Tipos de notificaciones (`NotificationType`)
+
+| Tipo | Descripcion | Referencia (`referenceId`) |
+|---|---|---|
+| `FRIEND_REQUEST` | Solicitud de amistad recibida | ID de la amistad |
+| `FRIEND_ACCEPTED` | Solicitud de amistad aceptada | ID de la amistad |
+| `NEW_COMMENT_ON_POST` | Comentario en tu post | ID del post |
+| `NEW_STAR_ON_POST` | Estrella en tu post | ID del post |
+| `COURSE_ENROLLMENT` | Nuevo estudiante inscrito en tu curso | ID del curso |
+| `NEW_COURSE_MESSAGE` | Nuevo mensaje en tu curso | ID del curso |
+| `RANK_UP` | Subiste de rango | ID del usuario |
+| `MEDAL_EARNED` | Ganaste una medalla | ID de la medalla |
+
+**Disparadores automaticos:**
+
+| Accion | Notificacion generada |
+|---|---|
+| Enviar solicitud de amistad | `FRIEND_REQUEST` al destinatario |
+| Aceptar solicitud de amistad | `FRIEND_ACCEPTED` al solicitante |
+| Comentar en un post (si no es propio) | `NEW_COMMENT_ON_POST` al autor del post |
+| Dar estrella a un post (si no es propio) | `NEW_STAR_ON_POST` al autor del post |
+| Inscribirse en un curso | `COURSE_ENROLLMENT` al profesor |
+| Enviar mensaje en un curso (si no es el profesor) | `NEW_COURSE_MESSAGE` al profesor |
+
+---
+
+## Medallas
+
+### Condiciones de medallas (`MedalCondition`)
+
+| Condicion | Nombre | Descripcion | Tier | Como se desbloquea |
+|---|---|---|---|---|
+| `FIRST_POST` | Primera publicacion | Crea tu primera publicacion | BRONCE | Crear 1 post activo |
+| `FIVE_POSTS` | Escritor activo | Publica 5 veces | PLATA | Crear 5 posts activos |
+| `FIRST_FRIEND` | Primer amigo | Acepta tu primera solicitud de amistad | PLATA | Tener 1 amistad aceptada |
+| `TEN_FRIENDS` | Popular | Ten 10 amigos aceptados | ORO | Tener 10 amistades aceptadas |
+| `FIRST_COURSE_PUBLISHED` | Profesor principiante | Publica tu primer curso | ORO | Crear 1 curso activo (profesor) |
+| `FIRST_COURSE_ENROLLED` | Estudiante dedicado | Inscribe en tu primer curso | PLATA | Inscribirse en 1 curso (estudiante) |
+| `FIFTY_STARS` | Popular en la comunidad | Recibe 50 estrellas en tus publicaciones | PLATINO | Recibir 50 estrellas en posts propios |
+
+### Evaluacion automatica
+
+Las medallas se evaluan automaticamente despues de estas acciones:
+
+| Accion | Medallas evaluadas |
+|---|---|
+| Crear un post | `FIRST_POST`, `FIVE_POSTS` |
+| Dar estrella a un post | `FIFTY_STARS` (sobre el autor del post) |
+| Aceptar una amistad | `FIRST_FRIEND`, `TEN_FRIENDS` (ambos usuarios) |
+| Crear un curso | `FIRST_COURSE_PUBLISHED` |
+| Inscribirse en un curso | `FIRST_COURSE_ENROLLED` |
+
+---
 
 ## Enums
 
 ### `Rol`
 
-```text
+```
 STUDENT
 TEACHER
 ADMIN
 ```
 
+### `State`
+
+```
+ACTIVATED
+DESACTIVATED
+```
+
 ### `ProgrammingLanguage`
 
-```text
+```
 PYTHON
 JAVA
 C
@@ -802,34 +1181,36 @@ CSS
 
 ### `PostType`
 
-```text
-COMMUNITY_POST
-COURSE_ANNOUNCEMENT
 ```
+COMMUNITY_POST     — Publicacion de comunidad. Se crea via POST /posts.
+COURSE_ANNOUNCEMENT — Anuncio de curso. Se genera automaticamente via POST /courses.
+```
+
+**Importante:** `COURSE_ANNOUNCEMENT` **no se puede enviar por `POST /posts`**. Si se envia, el backend devuelve error. Los cursos se crean exclusivamente via `POST /courses`, y el post de tipo `COURSE_ANNOUNCEMENT` se genera automaticamente.
 
 ### `PostCategory`
 
-```text
+```
 GENERAL
 ACHIEVEMENT
 QUESTION
 PROJECT
 RESOURCE
-COURSE
-ANNOUNCEMENT
 ```
+
+**Nota:** `category` es **obligatorio** para `COMMUNITY_POST` y **null** para `COURSE_ANNOUNCEMENT`.
 
 ### `FeedFilterTab`
 
-```text
-FEATURED
-NEW
-FRIENDS
+```
+FEATURED  — Todos los posts activos
+NEW       — Posts de los ultimos 15 dias
+FRIENDS   — Posts de amigos aceptados
 ```
 
 ### `PostReportReason`
 
-```text
+```
 SPAM
 HARASSMENT
 HATE_SPEECH
@@ -842,34 +1223,112 @@ OTHER
 
 ### `Medal`
 
-```text
-BRONCE
-PLATA
-ORO
-PLATINO
-ESMERALDA
-RUBI
-DIAMANTE
+```
+BRONCE       — 0 puntos
+PLATA        — 50 puntos
+ORO          — 150 puntos
+PLATINO      — 300 puntos
+ESMERALDA    — 600 puntos
+RUBI         — 1000 puntos
+DIAMANTE     — 1500 puntos
 ```
 
-### `HealthModule`
+### `CourseClassType`
 
-```text
-API
-DATABASE
-AUTH
-USERS
-POSTS
-FRIENDSHIPS
+```
+PRIMARY     — Clase principal del nucleo del curso
+SECONDARY   — Clase complementaria (repaso, practica, profundizacion)
 ```
 
-## Respuestas de Mensaje
+### `CourseEnrollmentStatus`
 
-Algunos endpoints devuelven `ApiMessageResponseDTO`.
+```
+ACTIVE      — Inscripcion activa
+COMPLETED   — Curso completado
+CANCELLED   — Inscripcion cancelada
+```
 
-Este DTO se usa cuando el backend no necesita devolver una entidad completa y solo necesita confirmar que la accion se realizo.
+### `CourseMessageState`
 
-Ejemplo:
+```
+ACTIVE   — Mensaje visible
+DELETED  — Mensaje eliminado (soft delete)
+```
+
+### `NotificationType`
+
+```
+FRIEND_REQUEST
+FRIEND_ACCEPTED
+NEW_COMMENT_ON_POST
+NEW_STAR_ON_POST
+COURSE_ENROLLMENT
+NEW_COURSE_MESSAGE
+RANK_UP
+MEDAL_EARNED
+```
+
+### `MedalCondition`
+
+```
+FIRST_POST              — Primera publicacion (BRONCE)
+FIVE_POSTS              — Escritor activo (PLATA)
+FIRST_FRIEND            — Primer amigo (PLATA)
+TEN_FRIENDS             — Popular (ORO)
+FIRST_COURSE_PUBLISHED  — Profesor principiante (ORO)
+FIRST_COURSE_ENROLLED   — Estudiante dedicado (PLATA)
+FIFTY_STARS             — Popular en la comunidad (PLATINO)
+```
+
+### `FriendshipStatus`
+
+```
+PENDING    — Solicitud enviada, esperando respuesta
+ACCEPTED   — Solicitud aceptada, son amigos
+REJECTED   — Solicitud rechazada
+```
+
+### `DayOfWeek` (para clases de curso)
+
+```
+MONDAY
+TUESDAY
+WEDNESDAY
+THURSDAY
+FRIDAY
+SATURDAY
+SUNDAY
+```
+
+---
+
+## Health
+
+Endpoints publicos.
+
+### GET `/health`
+
+Devuelve la salud global del backend.
+
+Response: `HealthResponseDTO`
+
+### GET `/health/{module}`
+
+Devuelve la salud de un modulo especifico.
+
+| Parametro | Tipo | Descripcion |
+|---|---|---|
+| `module` | `HealthModule` | Modulo a consultar. |
+
+Valores de `HealthModule`: `API`, `DATABASE`, `AUTH`, `USERS`, `POSTS`, `FRIENDSHIPS`
+
+Response: `ModuleHealthResponseDTO`
+
+---
+
+## Respuestas de Mensaje (ApiMessageResponseDTO)
+
+Algunos endpoints devuelven solo un mensaje de confirmacion:
 
 ```json
 {
@@ -877,14 +1336,19 @@ Ejemplo:
 }
 ```
 
-Endpoints que actualmente devuelven solo mensaje:
+Endpoints que usan `ApiMessageResponseDTO`:
 
-- `PATCH /users/me/deactivate`
-- `PATCH /users/admin/{id}/activate`
-- `PATCH /users/admin/{id}/role`
-- `PATCH /users/admin/{id}/medal`
-- `PATCH /users/admin/{id}/puntuation`
-- `POST /posts/{id}/stars`
-- `DELETE /posts/{id}`
-- `PATCH /posts/{id}/activate`
-- `DELETE /friendships/{id}`
+- `PATCH /users/me/deactivate` — `"Usuario desactivado correctamente"`
+- `PATCH /users/admin/{id}/activate` — `"Usuario activado correctamente"`
+- `PATCH /users/admin/{id}/role` — `"Rol de usuario actualizado correctamente"`
+- `PATCH /users/admin/{id}/medal` — `"Medalla de usuario actualizada correctamente"`
+- `PATCH /users/admin/{id}/puntuation` — `"Puntuacion de usuario actualizada correctamente"`
+- `POST /posts/{id}/stars` — `"Star registrado correctamente"`
+- `DELETE /posts/{id}` — `"Post desactivado correctamente"`
+- `PATCH /posts/{id}/activate` — `"Post activado correctamente"`
+- `DELETE /friendships/{id}` — `"Amistad o solicitud eliminada correctamente"`
+- `DELETE /courses/{id}` — `"Curso desactivado correctamente"`
+- `DELETE /courses/{id}/enroll` — `"Inscripcion cancelada correctamente"`
+- `DELETE /courses/{courseId}/messages/{messageId}` — `"Mensaje eliminado correctamente"`
+- `PATCH /notifications/{id}/read` — `"Notificacion marcada como leida"`
+- `PATCH /notifications/read-all` — `"Todas las notificaciones marcadas como leidas"`
