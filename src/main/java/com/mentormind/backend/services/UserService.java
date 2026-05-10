@@ -35,12 +35,15 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PostService postService;
+    private final UserProgressService userProgressService;
 
     // ====== CONSTRUCTOR ======
     public UserService(UserRepository userRepository,
-                       PostService postService) {
+                       PostService postService,
+                       UserProgressService userProgressService) {
         this.userRepository = userRepository;
         this.postService = postService;
+        this.userProgressService = userProgressService;
     }
 
     // ====== SOFT DELETE USUARIO (AUTENTICADO O ADMIN) ======
@@ -80,14 +83,20 @@ public class UserService {
             throw new BadRequestException("Usuario no activo");
         }
 
-        return UserMapper.toUserMeResponseDto(user);
+        Integer nextRankPoints = userProgressService.getNextRankThreshold(user.getMedal());
+        Double progressToNextRank = userProgressService.getProgressToNextRank(user.getPuntuation(), user.getMedal());
+
+        return UserMapper.toUserMeResponseDto(user, nextRankPoints, progressToNextRank);
     }
 
     public UserProfileResponseDTO getUserProfile(Long userId) {
         UserEntity user = userRepository.findByIdAndState(userId, State.ACTIVATED)
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado con ID: " + userId));
 
-        return UserMapper.toUserProfileResponseDto(user);
+        Integer nextRankPoints = userProgressService.getNextRankThreshold(user.getMedal());
+        Double progressToNextRank = userProgressService.getProgressToNextRank(user.getPuntuation(), user.getMedal());
+
+        return UserMapper.toUserProfileResponseDto(user, nextRankPoints, progressToNextRank);
     }
 
     /**
@@ -131,6 +140,10 @@ public class UserService {
         }
 
         UserEntity savedUser = userRepository.save(user);
-        return UserMapper.toUserMeResponseDto(savedUser);
+
+        Integer nextRankPoints = userProgressService.getNextRankThreshold(savedUser.getMedal());
+        Double progressToNextRank = userProgressService.getProgressToNextRank(savedUser.getPuntuation(), savedUser.getMedal());
+
+        return UserMapper.toUserMeResponseDto(savedUser, nextRankPoints, progressToNextRank);
     }
 }

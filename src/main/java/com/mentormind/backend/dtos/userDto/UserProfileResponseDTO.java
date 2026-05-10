@@ -31,6 +31,8 @@ public class UserProfileResponseDTO {
     private final Integer puntuation;
     private final Rol rol;
     private final Medal medal;
+    private final Integer nextRankPoints;
+    private final Double progressToNextRank;
     private final List<ProgrammingLanguage> programmingLanguages;
 
     public UserProfileResponseDTO(Long id,
@@ -40,6 +42,8 @@ public class UserProfileResponseDTO {
                                    Integer puntuation,
                                    Rol rol,
                                    Medal medal,
+                                   Integer nextRankPoints,
+                                   Double progressToNextRank,
                                    List<ProgrammingLanguage> programmingLanguages) {
         this.id = id;
         this.username = username;
@@ -48,6 +52,8 @@ public class UserProfileResponseDTO {
         this.puntuation = puntuation;
         this.rol = rol;
         this.medal = medal;
+        this.nextRankPoints = nextRankPoints;
+        this.progressToNextRank = progressToNextRank;
         this.programmingLanguages = programmingLanguages == null
                 ? List.of()
                 : List.copyOf(programmingLanguages);
@@ -79,6 +85,14 @@ public class UserProfileResponseDTO {
 
     public Medal getMedal() {
         return medal;
+    }
+
+    public Integer getNextRankPoints() {
+        return nextRankPoints;
+    }
+
+    public Double getProgressToNextRank() {
+        return progressToNextRank;
     }
 
     public List<ProgrammingLanguage> getProgrammingLanguages() {

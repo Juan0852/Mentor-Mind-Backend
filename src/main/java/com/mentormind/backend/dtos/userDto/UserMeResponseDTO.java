@@ -37,6 +37,8 @@ private final Long id;
     private final Integer puntuation;
     private final Rol rol;
     private final Medal medal;
+    private final Integer nextRankPoints;
+    private final Double progressToNextRank;
     private final List<ProgrammingLanguage> programmingLanguages;
 
     // ====== CONSTRUCTOR ======
@@ -48,6 +50,8 @@ private final Long id;
                               Integer puntuation,
                               Rol rol,
                               Medal medal,
+                              Integer nextRankPoints,
+                              Double progressToNextRank,
                               List<ProgrammingLanguage> programmingLanguages) {
         this.id = id;
         this.username = username;
@@ -57,6 +61,8 @@ private final Long id;
         this.puntuation = puntuation;
         this.rol = rol;
         this.medal = medal;
+        this.nextRankPoints = nextRankPoints;
+        this.progressToNextRank = progressToNextRank;
         this.programmingLanguages = programmingLanguages == null
                 ? List.of()
                 : List.copyOf(programmingLanguages);
@@ -100,6 +106,13 @@ private final Long id;
         return medal;
     }
 
+    public Integer getNextRankPoints() {
+        return nextRankPoints;
+    }
+
+    public Double getProgressToNextRank() {
+        return progressToNextRank;
+    }
 
     public List<ProgrammingLanguage> getProgrammingLanguages() {
         return programmingLanguages;

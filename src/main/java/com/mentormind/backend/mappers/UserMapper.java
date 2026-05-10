@@ -3,6 +3,7 @@ package com.mentormind.backend.mappers;
 import com.mentormind.backend.dtos.userDto.UserMeResponseDTO;
 import com.mentormind.backend.dtos.userDto.UserProfileResponseDTO;
 import com.mentormind.backend.dtos.userDto.UserSummaryResponseDTO;
+import com.mentormind.backend.entities.enums.Medal;
 import com.mentormind.backend.entities.user.UserEntity;
 
 /**
@@ -11,9 +12,14 @@ import com.mentormind.backend.entities.user.UserEntity;
  * Clase responsable de transformar UserEntity en distintos DTOs de respuesta.
 
  * Responsabilidades:
- * - Entity -> UserMeResponseDTO (perfil propio completo, incluye email)
- * - Entity -> UserProfileResponseDTO (perfil publico, sin email)
+ * - Entity + progress data -> UserMeResponseDTO (perfil propio completo, incluye email)
+ * - Entity + progress data -> UserProfileResponseDTO (perfil publico, sin email)
  * - Entity -> UserSummaryResponseDTO (referencias / listados)
+
+ * NOTA:
+ * - nextRankPoints y progressToNextRank se calculan en UserProgressService
+ *   y se pasan como parametros porque este mapper es estatico y no tiene
+ *   acceso a servicios.
 
  * NO:
  * - Accede a base de datos
@@ -27,13 +33,9 @@ public final class UserMapper {
     private UserMapper() {
     }
 
-    /**
-     * Convierte una UserEntity en un UserMeResponseDTO (perfil propio completo).
-     * Usado para:
-     * - Endpoint GET /me
-     * - Respuesta tras actualizar perfil
-     */
-    public static UserMeResponseDTO toUserMeResponseDto(UserEntity user) {
+    public static UserMeResponseDTO toUserMeResponseDto(UserEntity user,
+                                                          Integer nextRankPoints,
+                                                          Double progressToNextRank) {
 
         if (user == null) {
             return null;
@@ -48,18 +50,15 @@ public final class UserMapper {
                 user.getPuntuation(),
                 user.getRol(),
                 user.getMedal(),
+                nextRankPoints,
+                progressToNextRank,
                 user.getProgrammingLanguages()
         );
     }
 
-    /**
-     * Convierte una UserEntity en un UserProfileResponseDTO (perfil publico).
-     * Usado para:
-     * - Endpoint GET /users/{id}
-     *
-     * NO incluye el email del usuario porque es informacion sensible.
-     */
-    public static UserProfileResponseDTO toUserProfileResponseDto(UserEntity user) {
+    public static UserProfileResponseDTO toUserProfileResponseDto(UserEntity user,
+                                                                    Integer nextRankPoints,
+                                                                    Double progressToNextRank) {
 
         if (user == null) {
             return null;
@@ -73,16 +72,12 @@ public final class UserMapper {
                 user.getPuntuation(),
                 user.getRol(),
                 user.getMedal(),
+                nextRankPoints,
+                progressToNextRank,
                 user.getProgrammingLanguages()
         );
     }
 
-    /**
-     * Convierte una UserEntity en un UserSummaryResponseDTO (referencia ligera).
-     * Usado para:
-     * - Autor de posts y comentarios
-     * - Listados de amigos
-     */
     public static UserSummaryResponseDTO toUserSummaryResponseDto(UserEntity userEntity) {
 
         if (userEntity == null) {

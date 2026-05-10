@@ -73,6 +73,37 @@ public class UserProgressService {
         return resolvedMedal;
     }
 
+    public Integer getNextRankThreshold(Medal currentMedal) {
+        Medal[] order = {Medal.BRONCE, Medal.PLATA, Medal.ORO, Medal.PLATINO, Medal.ESMERALDA, Medal.RUBI, Medal.DIAMANTE};
+        for (int i = 0; i < order.length - 1; i++) {
+            if (order[i] == currentMedal) {
+                return medalLevels.get(i + 2).requiredPuntuation();
+            }
+        }
+        return null;
+    }
+
+    public Double getProgressToNextRank(Integer puntuation, Medal currentMedal) {
+        Integer nextThreshold = getNextRankThreshold(currentMedal);
+        if (nextThreshold == null) {
+            return 100.0;
+        }
+
+        int currentThreshold = getCurrentThreshold(currentMedal);
+        int safePuntuation = puntuation == null ? INITIAL_PUNTUATION : Math.max(puntuation, INITIAL_PUNTUATION);
+        double progress = ((double) (safePuntuation - currentThreshold) / (nextThreshold - currentThreshold)) * 100.0;
+        return Math.min(Math.max(progress, 0.0), 100.0);
+    }
+
+    private int getCurrentThreshold(Medal medal) {
+        for (MedalLevel level : medalLevels.values()) {
+            if (level.medal() == medal) {
+                return level.requiredPuntuation();
+            }
+        }
+        return 0;
+    }
+
     private void addPuntuation(Long userId, int reward) {
         UserEntity user = findUserById(userId);
         int currentPuntuation = user.getPuntuation() == null ? INITIAL_PUNTUATION : user.getPuntuation();
