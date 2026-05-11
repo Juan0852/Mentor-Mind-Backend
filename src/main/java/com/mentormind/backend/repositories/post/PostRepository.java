@@ -72,4 +72,6 @@ public interface PostRepository extends JpaRepository<PostEntity, Long> {
     Long countByAuthorId(Long authorId);
 
     Long countByAuthorIdAndState(Long authorId, State state);
+
+    Long countByAuthorIdAndCategoryAndState(Long authorId, com.mentormind.backend.entities.enums.PostCategory category, State state);
 }

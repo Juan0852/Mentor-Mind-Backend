@@ -17,4 +17,6 @@ public interface CourseRepository extends JpaRepository<CourseEntity, Long> {
     Page<CourseEntity> findByTeacherIdAndState(Long teacherId, State state, Pageable pageable);
 
     boolean existsByTeacherIdAndState(Long teacherId, State state);
+
+    Long countByTeacherIdAndState(Long teacherId, State state);
 }

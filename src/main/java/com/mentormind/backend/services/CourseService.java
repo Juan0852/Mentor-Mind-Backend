@@ -95,6 +95,10 @@ public class CourseService {
             throw new BadRequestException("El precio es obligatorio para un curso");
         }
 
+        if (dto.getMaxParticipants() != null && dto.getMaxParticipants() > 10) {
+            throw new BadRequestException("El maximo de participantes no puede superar 10");
+        }
+
         CourseEntity course = CourseMapper.toEntity(dto);
         course.setTeacher(teacher);
 
@@ -151,6 +155,9 @@ public class CourseService {
             course.setPrice(dto.getPrice());
         }
         if (dto.getMaxParticipants() != null) {
+            if (dto.getMaxParticipants() > 10) {
+                throw new BadRequestException("El maximo de participantes no puede superar 10");
+            }
             course.setMaxParticipants(dto.getMaxParticipants());
         }
 
