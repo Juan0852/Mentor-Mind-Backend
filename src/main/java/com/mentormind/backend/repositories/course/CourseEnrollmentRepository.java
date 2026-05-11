@@ -12,6 +12,8 @@ public interface CourseEnrollmentRepository extends JpaRepository<CourseEnrollme
 
     Long countByCourseId(Long courseId);
 
+    boolean existsByStudentIdAndStatus(Long studentId, CourseEnrollmentStatus status);
+
     List<CourseEnrollmentEntity> findByCourseIdAndStatus(Long courseId, CourseEnrollmentStatus status);
 
     List<CourseEnrollmentEntity> findByStudentIdAndStatus(Long studentId, CourseEnrollmentStatus status);

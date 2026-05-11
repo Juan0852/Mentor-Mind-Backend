@@ -56,9 +56,16 @@ public final class UserMapper {
         );
     }
 
-    public static UserProfileResponseDTO toUserProfileResponseDto(UserEntity user,
-                                                                    Integer nextRankPoints,
-                                                                    Double progressToNextRank) {
+public static UserProfileResponseDTO toUserProfileResponseDto(UserEntity user,
+                                                                     Integer nextRankPoints,
+                                                                     Double progressToNextRank,
+                                                                     Long postsCount,
+                                                                     Long starsReceived,
+                                                                     Long coursesPublished,
+                                                                     Long questionsCount,
+                                                                     Long projectsCount,
+                                                                     Long friendsCount,
+                                                                     Long mutualFriendsCount) {
 
         if (user == null) {
             return null;
@@ -74,7 +81,14 @@ public final class UserMapper {
                 user.getMedal(),
                 nextRankPoints,
                 progressToNextRank,
-                user.getProgrammingLanguages()
+                user.getProgrammingLanguages(),
+                postsCount,
+                starsReceived,
+                coursesPublished,
+                questionsCount,
+                projectsCount,
+                friendsCount,
+                mutualFriendsCount
         );
     }
 

@@ -3,11 +3,11 @@ package com.mentormind.backend.entities.post;
 import com.mentormind.backend.entities.BaseEntity;
 import com.mentormind.backend.entities.enums.PostCategory;
 import com.mentormind.backend.entities.enums.PostType;
+import com.mentormind.backend.entities.course.CourseEntity;
 import com.mentormind.backend.entities.user.UserEntity;
 import com.mentormind.backend.entities.enums.State;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 
@@ -45,6 +45,10 @@ public class PostEntity extends BaseEntity {
 
     @Column(precision = 10, scale = 2)
     private BigDecimal price;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id")
+    private CourseEntity course;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -141,5 +145,13 @@ public class PostEntity extends BaseEntity {
 
     public void setState(State state) {
         this.state = state;
+    }
+
+    public CourseEntity getCourse() {
+        return course;
+    }
+
+    public void setCourse(CourseEntity course) {
+        this.course = course;
     }
 }

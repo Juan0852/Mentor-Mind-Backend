@@ -3,78 +3,68 @@ package com.mentormind.backend.services;
 import com.mentormind.backend.dtos.userDto.UpdateUserRequestDTO;
 import com.mentormind.backend.dtos.userDto.UserMeResponseDTO;
 import com.mentormind.backend.dtos.userDto.UserProfileResponseDTO;
-import com.mentormind.backend.entities.user.UserEntity;
+import com.mentormind.backend.entities.enums.FriendshipStatus;
+import com.mentormind.backend.entities.enums.PostCategory;
 import com.mentormind.backend.entities.enums.State;
+import com.mentormind.backend.entities.user.FriendshipEntity;
+import com.mentormind.backend.entities.user.UserEntity;
 import com.mentormind.backend.exceptions.BadRequestException;
 import com.mentormind.backend.exceptions.DuplicateResourceException;
 import com.mentormind.backend.exceptions.NotFoundException;
 import com.mentormind.backend.mappers.UserMapper;
+import com.mentormind.backend.repositories.FriendshipRepository;
 import com.mentormind.backend.repositories.UserRepository;
+import com.mentormind.backend.repositories.course.CourseRepository;
+import com.mentormind.backend.repositories.post.PostRepository;
+import com.mentormind.backend.repositories.post.PostStarRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-/**
- * USER SERVICE
- * -----------------------------------------------------------------------------
- * Responsabilidad:
- * - Gestión del usuario ya existente / autenticado.
- * Qué SÍ hace:
- * - Soft delete de usuarios
- * - Edición de perfil propio (username, imagen de perfil, etc.)
- * Qué NO hace:
- * - Login
- * - Registro
- * - Encriptación de contraseñas
- * - Validación de credenciales
- * - Gestión administrativa de roles, medallas o puntuación
- */
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
     private final PostService postService;
     private final UserProgressService userProgressService;
+    private final PostRepository postRepository;
+    private final PostStarRepository postStarRepository;
+    private final CourseRepository courseRepository;
+    private final FriendshipRepository friendshipRepository;
 
-    // ====== CONSTRUCTOR ======
     public UserService(UserRepository userRepository,
                        PostService postService,
-                       UserProgressService userProgressService) {
+                       UserProgressService userProgressService,
+                       PostRepository postRepository,
+                       PostStarRepository postStarRepository,
+                       CourseRepository courseRepository,
+                       FriendshipRepository friendshipRepository) {
         this.userRepository = userRepository;
         this.postService = postService;
         this.userProgressService = userProgressService;
+        this.postRepository = postRepository;
+        this.postStarRepository = postStarRepository;
+        this.courseRepository = courseRepository;
+        this.friendshipRepository = friendshipRepository;
     }
 
-    // ====== SOFT DELETE USUARIO (AUTENTICADO O ADMIN) ======
-    /**
-     * Soft delete de un usuario:
-     * - Cambia su estado a DESACTIVATED
-     * - Marca deletedAt
-     * - Desactiva también sus posts (soft delete de posts)
-     * Importante:
-     * - No elimina físicamente la fila de la base de datos.
-     */
     @Transactional
     public void softDeleteUser(Long userId) {
-
-        // 1. Buscar usuario solo si está ACTIVATED.
-        //    Si no existe o ya está desactivado, lanzamos NotFoundException.
         UserEntity user = userRepository
                 .findByIdAndState(userId, State.ACTIVATED)
                 .orElseThrow(() ->
                         new NotFoundException("Usuario no encontrado o ya desactivado"));
 
-        // 2. Soft delete del usuario: cambiar estado y marcar fecha de borrado lógico
         user.setState(State.DESACTIVATED);
         user.setDeletedAt(LocalDateTime.now());
         userRepository.save(user);
 
-        // 3. Soft delete de los posts del usuario
         postService.desactivarPostsDeUsuario(userId);
     }
 
-    // ====== ACTUALIZAR USUARIO (PERFIL BÁSICO) ======
     public UserMeResponseDTO getMe(Long id) {
         UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Usuario", "id", id));
@@ -89,22 +79,41 @@ public class UserService {
         return UserMapper.toUserMeResponseDto(user, nextRankPoints, progressToNextRank);
     }
 
-    public UserProfileResponseDTO getUserProfile(Long userId) {
+    public UserProfileResponseDTO getUserProfile(Long userId, Long authenticatedUserId) {
         UserEntity user = userRepository.findByIdAndState(userId, State.ACTIVATED)
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado con ID: " + userId));
 
         Integer nextRankPoints = userProgressService.getNextRankThreshold(user.getMedal());
         Double progressToNextRank = userProgressService.getProgressToNextRank(user.getPuntuation(), user.getMedal());
 
-        return UserMapper.toUserProfileResponseDto(user, nextRankPoints, progressToNextRank);
+        Long postsCount = postRepository.countByAuthorIdAndState(userId, State.ACTIVATED);
+        Long starsReceived = postStarRepository.countByPostAuthorId(userId);
+        Long coursesPublished = courseRepository.countByTeacherIdAndState(userId, State.ACTIVATED);
+        Long questionsCount = postRepository.countByAuthorIdAndCategoryAndState(userId, PostCategory.QUESTION, State.ACTIVATED);
+        Long projectsCount = postRepository.countByAuthorIdAndCategoryAndState(userId, PostCategory.PROJECT, State.ACTIVATED);
+        Long friendsCount = friendshipRepository.countByUserIdAndStatus(userId, FriendshipStatus.ACCEPTED);
+
+        Long mutualFriendsCount = 0L;
+        if (authenticatedUserId != null && !authenticatedUserId.equals(userId)) {
+            Set<Long> myFriendIds = friendshipRepository.findByUserIdAndStatus(authenticatedUserId, FriendshipStatus.ACCEPTED)
+                    .stream()
+                    .map(f -> extractFriendId(f, authenticatedUserId))
+                    .collect(Collectors.toSet());
+            Set<Long> theirFriendIds = friendshipRepository.findByUserIdAndStatus(userId, FriendshipStatus.ACCEPTED)
+                    .stream()
+                    .map(f -> extractFriendId(f, userId))
+                    .collect(Collectors.toSet());
+            mutualFriendsCount = (long) myFriendIds.stream().filter(theirFriendIds::contains).count();
+        }
+
+        return UserMapper.toUserProfileResponseDto(
+                user, nextRankPoints, progressToNextRank,
+                postsCount, starsReceived, coursesPublished,
+                questionsCount, projectsCount, friendsCount, mutualFriendsCount
+        );
     }
 
-    /**
-     * Actualiza datos básicos del usuario (por ejemplo username).
-     * normalmente usando el ID del usuario autenticado.
-     */
     public UserMeResponseDTO updateUser(Long id, UpdateUserRequestDTO request) {
-
         UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Usuario", "id", id));
 
@@ -120,7 +129,6 @@ public class UserService {
         }
 
         if (requestedUsername != null && !requestedUsername.equals(user.getUsername())) {
-
             boolean usernameExists =
                     userRepository.existsByUsernameAndIdNot(requestedUsername, id);
 
@@ -145,5 +153,12 @@ public class UserService {
         Double progressToNextRank = userProgressService.getProgressToNextRank(savedUser.getPuntuation(), savedUser.getMedal());
 
         return UserMapper.toUserMeResponseDto(savedUser, nextRankPoints, progressToNextRank);
+    }
+
+    private Long extractFriendId(FriendshipEntity friendship, Long currentUserId) {
+        if (friendship.getRequester().getId().equals(currentUserId)) {
+            return friendship.getAddressee().getId();
+        }
+        return friendship.getRequester().getId();
     }
 }
