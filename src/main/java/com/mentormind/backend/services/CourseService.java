@@ -193,7 +193,7 @@ public class CourseService {
     }
 
     @Transactional
-    public CourseEnrollmentResponseDTO enrollInCourse(Long courseId, Long studentId) {
+    public CourseResponseDTO enrollInCourse(Long courseId, Long studentId) {
         CourseEntity course = findActiveCourse(courseId);
         UserEntity student = findActiveUser(studentId);
 
@@ -221,7 +221,7 @@ public class CourseService {
         enrollment.setStudent(student);
         enrollment.setStatus(CourseEnrollmentStatus.ACTIVE);
 
-        CourseEnrollmentEntity saved = courseEnrollmentRepository.save(enrollment);
+        courseEnrollmentRepository.save(enrollment);
 
         notificationService.createNotification(
                 course.getTeacher().getId(),
@@ -233,14 +233,11 @@ public class CourseService {
 
         medalService.checkAndAwardMedals(studentId);
 
-        CourseSummaryResponseDTO courseSummary = CourseMapper.toSummaryResponseDTO(
-                course,
-                courseEnrollmentRepository.countByCourseId(courseId),
-                calculateNextClassStart(course),
-                getNextClassTitle(course)
-        );
+        Long enrollmentCount = courseEnrollmentRepository.countByCourseId(courseId);
+        LocalDateTime nextStart = calculateNextClassStart(course);
+        String nextTitle = getNextClassTitle(course);
 
-        return CourseEnrollmentMapper.toResponseDTO(saved, courseSummary);
+        return CourseMapper.toResponseDTO(course, enrollmentCount, nextStart, nextTitle);
     }
 
     @Transactional
