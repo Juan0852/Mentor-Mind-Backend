@@ -425,6 +425,16 @@ public class PostService {
     }
 
     @Transactional
+    public void removeStar(Long postId, Long userId) {
+
+        PostEntity post = findActivePostEntity(postId);
+        UserEntity user = findActiveUserEntity(userId);
+
+        postStarRepository.findByPostIdAndUserId(postId, userId)
+                .ifPresent(postStarRepository::delete);
+    }
+
+    @Transactional
     public PostReportResponseDTO reportPost(CreatePostReportRequestDTO dto, Long postId, Long reporterId) {
 
         if (dto == null) {

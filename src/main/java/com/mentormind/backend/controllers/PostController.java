@@ -122,6 +122,18 @@ public class PostController {
         );
     }
 
+    @DeleteMapping("/{id}/stars")
+    public ResponseEntity<ApiMessageResponseDTO> removeStar(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        postService.removeStar(id, userDetails.getId());
+
+        return ResponseEntity.ok(
+                new ApiMessageResponseDTO("Star eliminado correctamente")
+        );
+    }
+
     @PostMapping("/{id}/reports")
     public ResponseEntity<PostReportResponseDTO> reportPost(
             @PathVariable Long id,
