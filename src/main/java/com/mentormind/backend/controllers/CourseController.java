@@ -82,11 +82,11 @@ public class CourseController {
     }
 
     @PostMapping("/{id}/enroll")
-    public ResponseEntity<CourseEnrollmentResponseDTO> enrollInCourse(
+    public ResponseEntity<CourseResponseDTO> enrollInCourse(
             @PathVariable Long id,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        CourseEnrollmentResponseDTO response = courseService.enrollInCourse(id, userDetails.getId());
+        CourseResponseDTO response = courseService.enrollInCourse(id, userDetails.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
