@@ -41,6 +41,9 @@ public class AuthService {
         UserEntity user = AuthMapper.toEntity(dto, hash);
 
         // 3) Lógica de negocio / valores por defecto (AQUÍ)
+        if (user.getRol() == null) {
+            user.setRol(com.mentormind.backend.entities.enums.Rol.STUDENT);
+        }
         userProgressService.initializeProgress(user);
         user.setState(State.ACTIVATED);
 

@@ -48,7 +48,6 @@ public class RegisterUserRequestDTO {
 
     private String profileImageUrl;
 
-    @NotNull(message = "Role is required")
     private Rol rol;
 
     /// TODO Crear excepcion personalizada por si no coloca lenguajes de progrmaacion
