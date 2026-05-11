@@ -27,10 +27,8 @@ import java.math.BigDecimal;
  */
 public class UpdatePostRequestDTO {
 
-    @NotNull(message = "Post type is required")
     private PostType postType;
 
-    @NotBlank(message = "Title is required")
     private String title;
 
     private PostCategory category;
@@ -40,7 +38,6 @@ public class UpdatePostRequestDTO {
     @PositiveOrZero(message = "Price must be zero or greater")
     private BigDecimal price;
 
-    @NotBlank(message = "Description is required")
     private String description;
 
     // ====== CONSTRUCTOR VACIO  ======

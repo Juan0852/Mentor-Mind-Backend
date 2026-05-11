@@ -350,10 +350,11 @@ public class PostService {
             throw new ForbiddenActionException("Solo el autor puede editar el post");
         }
 
-        validatePostTypeByRole(dto.getPostType(), dto.getPrice());
-
-        if (dto.getPostType() == PostType.COMMUNITY_POST && dto.getCategory() == null) {
-            throw new BadRequestException("La categoria es obligatoria para publicaciones de comunidad");
+        if (dto.getPostType() != null) {
+            validatePostTypeByRole(dto.getPostType(), dto.getPrice());
+            if (dto.getPostType() == PostType.COMMUNITY_POST && dto.getCategory() == null) {
+                throw new BadRequestException("La categoria es obligatoria para publicaciones de comunidad");
+            }
         }
 
         PostMapper.updateEntityFromDTO(dto, post);

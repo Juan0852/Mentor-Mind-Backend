@@ -29,12 +29,12 @@ public final class PostMapper {
 
     public static void updateEntityFromDTO(UpdatePostRequestDTO dto, PostEntity post) {
 
-        post.setPostType(dto.getPostType());
-        post.setTitle(dto.getTitle());
-        post.setCategory(dto.getCategory());
-        post.setImageUrl(dto.getImageUrl());
-        post.setPrice(dto.getPrice());
-        post.setDescription(dto.getDescription());
+        if (dto.getPostType() != null) post.setPostType(dto.getPostType());
+        if (dto.getTitle() != null) post.setTitle(dto.getTitle());
+        if (dto.getCategory() != null) post.setCategory(dto.getCategory());
+        if (dto.getImageUrl() != null) post.setImageUrl(dto.getImageUrl());
+        if (dto.getPrice() != null) post.setPrice(dto.getPrice());
+        if (dto.getDescription() != null) post.setDescription(dto.getDescription());
     }
 
     public static PostResponseDTO toPostResponseDTO(PostEntity post, Long commentCount, Long starCount, CourseSummaryResponseDTO course) {
