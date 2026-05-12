@@ -43,5 +43,11 @@ public interface FriendshipRepository extends JpaRepository<FriendshipEntity, Lo
             @Param("userId") Long userId,
             @Param("status") FriendshipStatus status
     );
-Long countByUserIdAndStatus(@Param("userId") Long userId, @Param("status") FriendshipStatus status);
+    @Query("""
+            SELECT COUNT(f)
+            FROM FriendshipEntity f
+            WHERE f.status = :status
+              AND (f.requester.id = :userId OR f.addressee.id = :userId)
+            """)
+    Long countByUserIdAndStatus(@Param("userId") Long userId, @Param("status") FriendshipStatus status);
 }
