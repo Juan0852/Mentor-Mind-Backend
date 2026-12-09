@@ -21,7 +21,7 @@ MentorMind es una red social educativa en la que estudiantes y profesores de pro
 
 Es el proyecto final del ciclo de Desarrollo de Aplicaciones Multiplataforma (DAM).
 
-| | |
+| Indicador | Detalle |
 |:--|:--|
 | **Endpoints** | 52, documentados en [`docs/API_ENDPOINTS.md`](docs/API_ENDPOINTS.md) |
 | **Código** | 128 clases Java, unas 8.200 líneas |
